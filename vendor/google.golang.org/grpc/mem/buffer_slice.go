@@ -19,7 +19,13 @@
 package mem
 
 import (
+	"fmt"
 	"io"
+)
+
+const (
+	// 32 KiB is what io.Copy uses.
+	readAllBufSize = 32 * 1024
 )
 
 // BufferSlice offers a means to represent data that spans one or more Buffer
@@ -112,58 +118,55 @@ func (s BufferSlice) MaterializeToBuffer(pool BufferPool) Buffer {
 
 // Reader returns a new Reader for the input slice after taking references to
 // each underlying buffer.
-func (s BufferSlice) Reader() Reader {
+func (s BufferSlice) Reader() *Reader {
 	s.Ref()
-	return &sliceReader{
+	r := &Reader{
 		data: s,
 		len:  s.Len(),
 	}
+	r.fill()
+	return r
 }
 
 // Reader exposes a BufferSlice's data as an io.Reader, allowing it to interface
-// with other parts systems. It also provides an additional convenience method
-// Remaining(), which returns the number of unread bytes remaining in the slice.
+// with other systems.
+//
 // Buffers will be freed as they are read.
-type Reader interface {
-	io.Reader
-	io.ByteReader
-	// Close frees the underlying BufferSlice and never returns an error. Subsequent
-	// calls to Read will return (0, io.EOF).
-	Close() error
-	// Remaining returns the number of unread bytes remaining in the slice.
-	Remaining() int
-}
-
-type sliceReader struct {
+//
+// A Reader can be constructed from a BufferSlice; alternatively the zero value
+// of a Reader may be used after calling Reset on it.
+type Reader struct {
 	data BufferSlice
 	len  int
-	// The index into data[0].ReadOnlyData().
-	bufferIdx int
+	cur  []byte // The unread part of data[0]; empty only if len is 0.
 }
 
-func (r *sliceReader) Remaining() int {
+// Remaining returns the number of unread bytes remaining in the slice.
+func (r *Reader) Remaining() int {
 	return r.len
 }
 
-func (r *sliceReader) Close() error {
+// Reset frees the currently held buffer slice and starts reading from the
+// provided slice. This allows reusing the reader object.
+func (r *Reader) Reset(s BufferSlice) {
+	r.data.Free()
+	s.Ref()
+	r.data = s
+	r.len = s.Len()
+	r.fill()
+}
+
+// Close frees the underlying BufferSlice and never returns an error. Subsequent
+// calls to Read will return (0, io.EOF).
+func (r *Reader) Close() error {
 	r.data.Free()
 	r.data = nil
 	r.len = 0
+	r.cur = nil
 	return nil
 }
 
-func (r *sliceReader) freeFirstBufferIfEmpty() bool {
-	if len(r.data) == 0 || r.bufferIdx != len(r.data[0].ReadOnlyData()) {
-		return false
-	}
-
-	r.data[0].Free()
-	r.data = r.data[1:]
-	r.bufferIdx = 0
-	return true
-}
-
-func (r *sliceReader) Read(buf []byte) (n int, _ error) {
+func (r *Reader) Read(buf []byte) (n int, _ error) {
 	if r.len == 0 {
 		return 0, io.EOF
 	}
@@ -171,37 +174,54 @@ func (r *sliceReader) Read(buf []byte) (n int, _ error) {
 	for len(buf) != 0 && r.len != 0 {
 		// Copy as much as possible from the first Buffer in the slice into the
 		// given byte slice.
-		data := r.data[0].ReadOnlyData()
-		copied := copy(buf, data[r.bufferIdx:])
-		r.len -= copied       // Reduce len by the number of bytes copied.
-		r.bufferIdx += copied // Increment the buffer index.
-		n += copied           // Increment the total number of bytes read.
-		buf = buf[copied:]    // Shrink the given byte slice.
-
-		// If we have copied all the data from the first Buffer, free it and advance to
-		// the next in the slice.
-		r.freeFirstBufferIfEmpty()
+		copied := copy(buf, r.cur)
+		r.advance(copied)  // Frees the first Buffer once all its data is read.
+		n += copied        // Increment the total number of bytes read.
+		buf = buf[copied:] // Shrink the given byte slice.
 	}
 
 	return n, nil
 }
 
-func (r *sliceReader) ReadByte() (byte, error) {
-	if r.len == 0 {
+// ReadByte reads a single byte.
+func (r *Reader) ReadByte() (byte, error) {
+	if len(r.cur) == 0 {
 		return 0, io.EOF
 	}
 
-	// There may be any number of empty buffers in the slice, clear them all until a
-	// non-empty buffer is reached. This is guaranteed to exit since r.len is not 0.
-	for r.freeFirstBufferIfEmpty() {
-	}
-
-	b := r.data[0].ReadOnlyData()[r.bufferIdx]
-	r.len--
-	r.bufferIdx++
-	// Free the first buffer in the slice if the last byte was read
-	r.freeFirstBufferIfEmpty()
+	b := r.cur[0]
+	r.advance(1)
 	return b, nil
+}
+
+// fill sets cur to the data of the first non-empty buffer and frees the empty
+// buffers before it.
+func (r *Reader) fill() {
+	for len(r.data) > 0 {
+		if data := r.data[0].ReadOnlyData(); len(data) > 0 {
+			r.cur = data
+			return
+		}
+		r.data[0].Free()
+		r.data = r.data[1:]
+	}
+	r.cur = nil
+}
+
+// advance marks the first n bytes of cur as read.
+func (r *Reader) advance(n int) {
+	r.cur = r.cur[n:]
+	r.len -= n
+	if len(r.cur) == 0 {
+		r.freeFirstBuffer()
+	}
+}
+
+// freeFirstBuffer frees the first buffer and fills from the next non-empty buffer.
+func (r *Reader) freeFirstBuffer() {
+	r.data[0].Free()
+	r.data = r.data[1:]
+	r.fill()
 }
 
 var _ io.Writer = (*writer)(nil)
@@ -219,8 +239,106 @@ func (w *writer) Write(p []byte) (n int, err error) {
 
 // NewWriter wraps the given BufferSlice and BufferPool to implement the
 // io.Writer interface. Every call to Write copies the contents of the given
-// buffer into a new Buffer pulled from the given pool and the Buffer is added to
-// the given BufferSlice.
+// buffer into a new Buffer pulled from the given pool and the Buffer is
+// added to the given BufferSlice.
 func NewWriter(buffers *BufferSlice, pool BufferPool) io.Writer {
 	return &writer{buffers: buffers, pool: pool}
+}
+
+// ReadAll reads from r until an error or EOF and returns the data it read.
+// A successful call returns err == nil, not err == EOF. Because ReadAll is
+// defined to read from src until EOF, it does not treat an EOF from Read
+// as an error to be reported.
+//
+// Important: A failed call returns a non-nil error and may also return
+// partially read buffers. It is the responsibility of the caller to free the
+// BufferSlice returned, or its memory will not be reused.
+func ReadAll(r io.Reader, pool BufferPool) (BufferSlice, error) {
+	var result BufferSlice
+	if wt, ok := r.(io.WriterTo); ok {
+		// This is more optimal since wt knows the size of chunks it wants to
+		// write and, hence, we can allocate buffers of an optimal size to fit
+		// them. E.g. might be a single big chunk, and we wouldn't chop it
+		// into pieces.
+		w := NewWriter(&result, pool)
+		_, err := wt.WriteTo(w)
+		return result, err
+	}
+nextBuffer:
+	for {
+		buf := pool.Get(readAllBufSize)
+		// We asked for 32KiB but may have been given a bigger buffer.
+		// Use all of it if that's the case.
+		*buf = (*buf)[:cap(*buf)]
+		usedCap := 0
+		for {
+			n, err := r.Read((*buf)[usedCap:])
+			usedCap += n
+			if err != nil {
+				if usedCap == 0 {
+					// Nothing in this buf, put it back
+					pool.Put(buf)
+				} else {
+					*buf = (*buf)[:usedCap]
+					result = append(result, NewBuffer(buf, pool))
+				}
+				if err == io.EOF {
+					err = nil
+				}
+				return result, err
+			}
+			if len(*buf) == usedCap {
+				result = append(result, NewBuffer(buf, pool))
+				continue nextBuffer
+			}
+		}
+	}
+}
+
+// Discard skips the next n bytes, returning the number of bytes discarded.
+//
+// It frees buffers as they are fully consumed.
+//
+// If Discard skips fewer than n bytes, it also returns an error.
+func (r *Reader) Discard(n int) (discarded int, err error) {
+	total := n
+	for n > 0 && r.len > 0 {
+		curSize := min(n, len(r.cur))
+		n -= curSize
+		r.advance(curSize)
+	}
+	discarded = total - n
+	if n > 0 {
+		return discarded, fmt.Errorf("insufficient bytes in reader")
+	}
+	return discarded, nil
+}
+
+// Peek returns the next n bytes without advancing the reader.
+//
+// Peek appends results to the provided res slice and returns the updated slice.
+// This pattern allows re-using the storage of res if it has sufficient
+// capacity.
+//
+// The returned subslices are views into the underlying buffers and are only
+// valid until the reader is advanced past the corresponding buffer.
+//
+// If Peek returns fewer than n bytes, it also returns an error.
+func (r *Reader) Peek(n int, res [][]byte) ([][]byte, error) {
+	for i := 0; n > 0 && i < len(r.data); i++ {
+		curData := r.cur
+		if i > 0 {
+			curData = r.data[i].ReadOnlyData()
+		}
+		curSize := min(n, len(curData))
+		if curSize == 0 {
+			continue
+		}
+		res = append(res, curData[:curSize])
+		n -= curSize
+	}
+	if n > 0 {
+		return nil, fmt.Errorf("insufficient bytes in reader")
+	}
+	return res, nil
 }
