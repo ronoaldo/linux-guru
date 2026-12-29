@@ -1,4 +1,4 @@
-// Copyright 2025 Google LLC
+// Copyright 2026 Google LLC
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -20,1940 +20,1118 @@ import (
 	"fmt"
 )
 
-func sessionResumptionConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func liveClientContentToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromHandle := getValueByPath(fromObject, []string{"handle"})
-	if fromHandle != nil {
-		setValueByPath(toObject, []string{"handle"}, fromHandle)
-	}
-
-	if getValueByPath(fromObject, []string{"transparent"}) != nil {
-		return nil, fmt.Errorf("transparent parameter is not supported in Gemini API")
-	}
-
-	return toObject, nil
-}
-
-func audioTranscriptionConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func automaticActivityDetectionToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisabled := getValueByPath(fromObject, []string{"disabled"})
-	if fromDisabled != nil {
-		setValueByPath(toObject, []string{"disabled"}, fromDisabled)
-	}
-
-	fromStartOfSpeechSensitivity := getValueByPath(fromObject, []string{"startOfSpeechSensitivity"})
-	if fromStartOfSpeechSensitivity != nil {
-		setValueByPath(toObject, []string{"startOfSpeechSensitivity"}, fromStartOfSpeechSensitivity)
-	}
-
-	fromEndOfSpeechSensitivity := getValueByPath(fromObject, []string{"endOfSpeechSensitivity"})
-	if fromEndOfSpeechSensitivity != nil {
-		setValueByPath(toObject, []string{"endOfSpeechSensitivity"}, fromEndOfSpeechSensitivity)
-	}
-
-	fromPrefixPaddingMs := getValueByPath(fromObject, []string{"prefixPaddingMs"})
-	if fromPrefixPaddingMs != nil {
-		setValueByPath(toObject, []string{"prefixPaddingMs"}, fromPrefixPaddingMs)
-	}
-
-	fromSilenceDurationMs := getValueByPath(fromObject, []string{"silenceDurationMs"})
-	if fromSilenceDurationMs != nil {
-		setValueByPath(toObject, []string{"silenceDurationMs"}, fromSilenceDurationMs)
-	}
-
-	return toObject, nil
-}
-
-func realtimeInputConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromAutomaticActivityDetection := getValueByPath(fromObject, []string{"automaticActivityDetection"})
-	if fromAutomaticActivityDetection != nil {
-		fromAutomaticActivityDetection, err = automaticActivityDetectionToMldev(fromAutomaticActivityDetection.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"automaticActivityDetection"}, fromAutomaticActivityDetection)
-	}
-
-	fromActivityHandling := getValueByPath(fromObject, []string{"activityHandling"})
-	if fromActivityHandling != nil {
-		setValueByPath(toObject, []string{"activityHandling"}, fromActivityHandling)
-	}
-
-	fromTurnCoverage := getValueByPath(fromObject, []string{"turnCoverage"})
-	if fromTurnCoverage != nil {
-		setValueByPath(toObject, []string{"turnCoverage"}, fromTurnCoverage)
-	}
-
-	return toObject, nil
-}
-
-func slidingWindowToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTargetTokens := getValueByPath(fromObject, []string{"targetTokens"})
-	if fromTargetTokens != nil {
-		setValueByPath(toObject, []string{"targetTokens"}, fromTargetTokens)
-	}
-
-	return toObject, nil
-}
-
-func contextWindowCompressionConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTriggerTokens := getValueByPath(fromObject, []string{"triggerTokens"})
-	if fromTriggerTokens != nil {
-		setValueByPath(toObject, []string{"triggerTokens"}, fromTriggerTokens)
-	}
-
-	fromSlidingWindow := getValueByPath(fromObject, []string{"slidingWindow"})
-	if fromSlidingWindow != nil {
-		fromSlidingWindow, err = slidingWindowToMldev(fromSlidingWindow.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"slidingWindow"}, fromSlidingWindow)
-	}
-
-	return toObject, nil
-}
-
-func proactivityConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromProactiveAudio := getValueByPath(fromObject, []string{"proactiveAudio"})
-	if fromProactiveAudio != nil {
-		setValueByPath(toObject, []string{"proactiveAudio"}, fromProactiveAudio)
-	}
-
-	return toObject, nil
-}
-
-func liveConnectConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromResponseModalities := getValueByPath(fromObject, []string{"responseModalities"})
-	if fromResponseModalities != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "responseModalities"}, fromResponseModalities)
-	}
-
-	fromTemperature := getValueByPath(fromObject, []string{"temperature"})
-	if fromTemperature != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "temperature"}, fromTemperature)
-	}
-
-	fromTopP := getValueByPath(fromObject, []string{"topP"})
-	if fromTopP != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "topP"}, fromTopP)
-	}
-
-	fromTopK := getValueByPath(fromObject, []string{"topK"})
-	if fromTopK != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "topK"}, fromTopK)
-	}
-
-	fromMaxOutputTokens := getValueByPath(fromObject, []string{"maxOutputTokens"})
-	if fromMaxOutputTokens != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "maxOutputTokens"}, fromMaxOutputTokens)
-	}
-
-	fromMediaResolution := getValueByPath(fromObject, []string{"mediaResolution"})
-	if fromMediaResolution != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "mediaResolution"}, fromMediaResolution)
-	}
-
-	fromSeed := getValueByPath(fromObject, []string{"seed"})
-	if fromSeed != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "seed"}, fromSeed)
-	}
-
-	fromSpeechConfig := getValueByPath(fromObject, []string{"speechConfig"})
-	if fromSpeechConfig != nil {
-		fromSpeechConfig, err = tLiveSpeechConfig(fromSpeechConfig)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSpeechConfig, err = speechConfigToMldev(fromSpeechConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "speechConfig"}, fromSpeechConfig)
-	}
-
-	fromEnableAffectiveDialog := getValueByPath(fromObject, []string{"enableAffectiveDialog"})
-	if fromEnableAffectiveDialog != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "enableAffectiveDialog"}, fromEnableAffectiveDialog)
-	}
-
-	fromSystemInstruction := getValueByPath(fromObject, []string{"systemInstruction"})
-	if fromSystemInstruction != nil {
-		fromSystemInstruction, err = tContent(fromSystemInstruction)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSystemInstruction, err = contentToMldev(fromSystemInstruction.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "systemInstruction"}, fromSystemInstruction)
-	}
-
-	fromTools := getValueByPath(fromObject, []string{"tools"})
-	if fromTools != nil {
-		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
-		if err != nil {
-			return nil, err
-		}
-
-		fromTools, err = tTools(fromTools)
-		if err != nil {
-			return nil, err
-		}
-
-		fromTools, err = applyConverterToSlice(fromTools.([]any), toolToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "tools"}, fromTools)
-	}
-
-	fromSessionResumption := getValueByPath(fromObject, []string{"sessionResumption"})
-	if fromSessionResumption != nil {
-		fromSessionResumption, err = sessionResumptionConfigToMldev(fromSessionResumption.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "sessionResumption"}, fromSessionResumption)
-	}
-
-	fromInputAudioTranscription := getValueByPath(fromObject, []string{"inputAudioTranscription"})
-	if fromInputAudioTranscription != nil {
-		fromInputAudioTranscription, err = audioTranscriptionConfigToMldev(fromInputAudioTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "inputAudioTranscription"}, fromInputAudioTranscription)
-	}
-
-	fromOutputAudioTranscription := getValueByPath(fromObject, []string{"outputAudioTranscription"})
-	if fromOutputAudioTranscription != nil {
-		fromOutputAudioTranscription, err = audioTranscriptionConfigToMldev(fromOutputAudioTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "outputAudioTranscription"}, fromOutputAudioTranscription)
-	}
-
-	fromRealtimeInputConfig := getValueByPath(fromObject, []string{"realtimeInputConfig"})
-	if fromRealtimeInputConfig != nil {
-		fromRealtimeInputConfig, err = realtimeInputConfigToMldev(fromRealtimeInputConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "realtimeInputConfig"}, fromRealtimeInputConfig)
-	}
-
-	fromContextWindowCompression := getValueByPath(fromObject, []string{"contextWindowCompression"})
-	if fromContextWindowCompression != nil {
-		fromContextWindowCompression, err = contextWindowCompressionConfigToMldev(fromContextWindowCompression.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "contextWindowCompression"}, fromContextWindowCompression)
-	}
-
-	fromProactivity := getValueByPath(fromObject, []string{"proactivity"})
-	if fromProactivity != nil {
-		fromProactivity, err = proactivityConfigToMldev(fromProactivity.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "proactivity"}, fromProactivity)
-	}
-
-	return toObject, nil
-}
-
-func liveConnectParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"setup", "model"}, fromModel)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = liveConnectConfigToMldev(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func activityStartToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func activityEndToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func liveSendRealtimeInputParametersToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromMedia := getValueByPath(fromObject, []string{"media"})
-	if fromMedia != nil {
-		fromMedia, err = tBlobs(fromMedia)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"mediaChunks"}, fromMedia)
-	}
-
-	fromAudio := getValueByPath(fromObject, []string{"audio"})
-	if fromAudio != nil {
-		fromAudio, err = tAudioBlob(fromAudio)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"audio"}, fromAudio)
-	}
-
-	fromAudioStreamEnd := getValueByPath(fromObject, []string{"audioStreamEnd"})
-	if fromAudioStreamEnd != nil {
-		setValueByPath(toObject, []string{"audioStreamEnd"}, fromAudioStreamEnd)
-	}
-
-	fromVideo := getValueByPath(fromObject, []string{"video"})
-	if fromVideo != nil {
-		fromVideo, err = tImageBlob(fromVideo)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"video"}, fromVideo)
-	}
-
-	fromText := getValueByPath(fromObject, []string{"text"})
-	if fromText != nil {
-		setValueByPath(toObject, []string{"text"}, fromText)
-	}
-
-	fromActivityStart := getValueByPath(fromObject, []string{"activityStart"})
-	if fromActivityStart != nil {
-		fromActivityStart, err = activityStartToMldev(fromActivityStart.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"activityStart"}, fromActivityStart)
-	}
-
-	fromActivityEnd := getValueByPath(fromObject, []string{"activityEnd"})
-	if fromActivityEnd != nil {
-		fromActivityEnd, err = activityEndToMldev(fromActivityEnd.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"activityEnd"}, fromActivityEnd)
-	}
-
-	return toObject, nil
-}
-
-func liveClientSetupToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		setValueByPath(toObject, []string{"model"}, fromModel)
-	}
-
-	fromGenerationConfig := getValueByPath(fromObject, []string{"generationConfig"})
-	if fromGenerationConfig != nil {
-		setValueByPath(toObject, []string{"generationConfig"}, fromGenerationConfig)
-	}
-
-	fromSystemInstruction := getValueByPath(fromObject, []string{"systemInstruction"})
-	if fromSystemInstruction != nil {
-		fromSystemInstruction, err = tContent(fromSystemInstruction)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSystemInstruction, err = contentToMldev(fromSystemInstruction.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"systemInstruction"}, fromSystemInstruction)
-	}
-
-	fromTools := getValueByPath(fromObject, []string{"tools"})
-	if fromTools != nil {
-		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
-		if err != nil {
-			return nil, err
-		}
-
-		fromTools, err = tTools(fromTools)
-		if err != nil {
-			return nil, err
-		}
-
-		fromTools, err = applyConverterToSlice(fromTools.([]any), toolToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"tools"}, fromTools)
-	}
-
-	fromRealtimeInputConfig := getValueByPath(fromObject, []string{"realtimeInputConfig"})
-	if fromRealtimeInputConfig != nil {
-		fromRealtimeInputConfig, err = realtimeInputConfigToMldev(fromRealtimeInputConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"realtimeInputConfig"}, fromRealtimeInputConfig)
-	}
-
-	fromSessionResumption := getValueByPath(fromObject, []string{"sessionResumption"})
-	if fromSessionResumption != nil {
-		fromSessionResumption, err = sessionResumptionConfigToMldev(fromSessionResumption.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"sessionResumption"}, fromSessionResumption)
-	}
-
-	fromContextWindowCompression := getValueByPath(fromObject, []string{"contextWindowCompression"})
-	if fromContextWindowCompression != nil {
-		fromContextWindowCompression, err = contextWindowCompressionConfigToMldev(fromContextWindowCompression.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"contextWindowCompression"}, fromContextWindowCompression)
-	}
-
-	fromInputAudioTranscription := getValueByPath(fromObject, []string{"inputAudioTranscription"})
-	if fromInputAudioTranscription != nil {
-		fromInputAudioTranscription, err = audioTranscriptionConfigToMldev(fromInputAudioTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inputAudioTranscription"}, fromInputAudioTranscription)
-	}
-
-	fromOutputAudioTranscription := getValueByPath(fromObject, []string{"outputAudioTranscription"})
-	if fromOutputAudioTranscription != nil {
-		fromOutputAudioTranscription, err = audioTranscriptionConfigToMldev(fromOutputAudioTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"outputAudioTranscription"}, fromOutputAudioTranscription)
-	}
-
-	fromProactivity := getValueByPath(fromObject, []string{"proactivity"})
-	if fromProactivity != nil {
-		fromProactivity, err = proactivityConfigToMldev(fromProactivity.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"proactivity"}, fromProactivity)
-	}
-
-	return toObject, nil
-}
-
-func liveClientContentToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTurns := getValueByPath(fromObject, []string{"turns"})
+	fromTurns := InternalGetValueByPath(fromObject, []string{"turns"})
 	if fromTurns != nil {
-		fromTurns, err = applyConverterToSlice(fromTurns.([]any), contentToMldev)
+		fromTurns, err = InternalApplyConverterToSliceWithRoot(fromTurns.([]any), contentToMldev, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"turns"}, fromTurns)
+		InternalSetValueByPath(toObject, []string{"turns"}, fromTurns)
 	}
 
-	fromTurnComplete := getValueByPath(fromObject, []string{"turnComplete"})
+	fromTurnComplete := InternalGetValueByPath(fromObject, []string{"turnComplete"})
 	if fromTurnComplete != nil {
-		setValueByPath(toObject, []string{"turnComplete"}, fromTurnComplete)
+		InternalSetValueByPath(toObject, []string{"turnComplete"}, fromTurnComplete)
 	}
 
 	return toObject, nil
 }
 
-func liveClientRealtimeInputToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func liveClientContentToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromMediaChunks := getValueByPath(fromObject, []string{"mediaChunks"})
-	if fromMediaChunks != nil {
-		setValueByPath(toObject, []string{"mediaChunks"}, fromMediaChunks)
-	}
-
-	fromActivityStart := getValueByPath(fromObject, []string{"activityStart"})
-	if fromActivityStart != nil {
-		fromActivityStart, err = activityStartToMldev(fromActivityStart.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"activityStart"}, fromActivityStart)
-	}
-
-	fromActivityEnd := getValueByPath(fromObject, []string{"activityEnd"})
-	if fromActivityEnd != nil {
-		fromActivityEnd, err = activityEndToMldev(fromActivityEnd.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"activityEnd"}, fromActivityEnd)
-	}
-
-	return toObject, nil
-}
-
-func functionResponseToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromWillContinue := getValueByPath(fromObject, []string{"willContinue"})
-	if fromWillContinue != nil {
-		setValueByPath(toObject, []string{"willContinue"}, fromWillContinue)
-	}
-
-	fromScheduling := getValueByPath(fromObject, []string{"scheduling"})
-	if fromScheduling != nil {
-		setValueByPath(toObject, []string{"scheduling"}, fromScheduling)
-	}
-
-	fromId := getValueByPath(fromObject, []string{"id"})
-	if fromId != nil {
-		setValueByPath(toObject, []string{"id"}, fromId)
-	}
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromResponse := getValueByPath(fromObject, []string{"response"})
-	if fromResponse != nil {
-		setValueByPath(toObject, []string{"response"}, fromResponse)
-	}
-
-	return toObject, nil
-}
-
-func liveClientToolResponseToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFunctionResponses := getValueByPath(fromObject, []string{"functionResponses"})
-	if fromFunctionResponses != nil {
-		fromFunctionResponses, err = applyConverterToSlice(fromFunctionResponses.([]any), functionResponseToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"functionResponses"}, fromFunctionResponses)
-	}
-
-	return toObject, nil
-}
-
-func liveClientMessageToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSetup := getValueByPath(fromObject, []string{"setup"})
-	if fromSetup != nil {
-		fromSetup, err = liveClientSetupToMldev(fromSetup.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"setup"}, fromSetup)
-	}
-
-	fromClientContent := getValueByPath(fromObject, []string{"clientContent"})
-	if fromClientContent != nil {
-		fromClientContent, err = liveClientContentToMldev(fromClientContent.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"clientContent"}, fromClientContent)
-	}
-
-	fromRealtimeInput := getValueByPath(fromObject, []string{"realtimeInput"})
-	if fromRealtimeInput != nil {
-		fromRealtimeInput, err = liveClientRealtimeInputToMldev(fromRealtimeInput.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"realtimeInput"}, fromRealtimeInput)
-	}
-
-	fromToolResponse := getValueByPath(fromObject, []string{"toolResponse"})
-	if fromToolResponse != nil {
-		fromToolResponse, err = liveClientToolResponseToMldev(fromToolResponse.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"toolResponse"}, fromToolResponse)
-	}
-
-	return toObject, nil
-}
-
-func sessionResumptionConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromHandle := getValueByPath(fromObject, []string{"handle"})
-	if fromHandle != nil {
-		setValueByPath(toObject, []string{"handle"}, fromHandle)
-	}
-
-	fromTransparent := getValueByPath(fromObject, []string{"transparent"})
-	if fromTransparent != nil {
-		setValueByPath(toObject, []string{"transparent"}, fromTransparent)
-	}
-
-	return toObject, nil
-}
-
-func audioTranscriptionConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func automaticActivityDetectionToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisabled := getValueByPath(fromObject, []string{"disabled"})
-	if fromDisabled != nil {
-		setValueByPath(toObject, []string{"disabled"}, fromDisabled)
-	}
-
-	fromStartOfSpeechSensitivity := getValueByPath(fromObject, []string{"startOfSpeechSensitivity"})
-	if fromStartOfSpeechSensitivity != nil {
-		setValueByPath(toObject, []string{"startOfSpeechSensitivity"}, fromStartOfSpeechSensitivity)
-	}
-
-	fromEndOfSpeechSensitivity := getValueByPath(fromObject, []string{"endOfSpeechSensitivity"})
-	if fromEndOfSpeechSensitivity != nil {
-		setValueByPath(toObject, []string{"endOfSpeechSensitivity"}, fromEndOfSpeechSensitivity)
-	}
-
-	fromPrefixPaddingMs := getValueByPath(fromObject, []string{"prefixPaddingMs"})
-	if fromPrefixPaddingMs != nil {
-		setValueByPath(toObject, []string{"prefixPaddingMs"}, fromPrefixPaddingMs)
-	}
-
-	fromSilenceDurationMs := getValueByPath(fromObject, []string{"silenceDurationMs"})
-	if fromSilenceDurationMs != nil {
-		setValueByPath(toObject, []string{"silenceDurationMs"}, fromSilenceDurationMs)
-	}
-
-	return toObject, nil
-}
-
-func realtimeInputConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromAutomaticActivityDetection := getValueByPath(fromObject, []string{"automaticActivityDetection"})
-	if fromAutomaticActivityDetection != nil {
-		fromAutomaticActivityDetection, err = automaticActivityDetectionToVertex(fromAutomaticActivityDetection.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"automaticActivityDetection"}, fromAutomaticActivityDetection)
-	}
-
-	fromActivityHandling := getValueByPath(fromObject, []string{"activityHandling"})
-	if fromActivityHandling != nil {
-		setValueByPath(toObject, []string{"activityHandling"}, fromActivityHandling)
-	}
-
-	fromTurnCoverage := getValueByPath(fromObject, []string{"turnCoverage"})
-	if fromTurnCoverage != nil {
-		setValueByPath(toObject, []string{"turnCoverage"}, fromTurnCoverage)
-	}
-
-	return toObject, nil
-}
-
-func slidingWindowToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTargetTokens := getValueByPath(fromObject, []string{"targetTokens"})
-	if fromTargetTokens != nil {
-		setValueByPath(toObject, []string{"targetTokens"}, fromTargetTokens)
-	}
-
-	return toObject, nil
-}
-
-func contextWindowCompressionConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTriggerTokens := getValueByPath(fromObject, []string{"triggerTokens"})
-	if fromTriggerTokens != nil {
-		setValueByPath(toObject, []string{"triggerTokens"}, fromTriggerTokens)
-	}
-
-	fromSlidingWindow := getValueByPath(fromObject, []string{"slidingWindow"})
-	if fromSlidingWindow != nil {
-		fromSlidingWindow, err = slidingWindowToVertex(fromSlidingWindow.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"slidingWindow"}, fromSlidingWindow)
-	}
-
-	return toObject, nil
-}
-
-func proactivityConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromProactiveAudio := getValueByPath(fromObject, []string{"proactiveAudio"})
-	if fromProactiveAudio != nil {
-		setValueByPath(toObject, []string{"proactiveAudio"}, fromProactiveAudio)
-	}
-
-	return toObject, nil
-}
-
-func liveConnectConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromResponseModalities := getValueByPath(fromObject, []string{"responseModalities"})
-	if fromResponseModalities != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "responseModalities"}, fromResponseModalities)
-	}
-
-	fromTemperature := getValueByPath(fromObject, []string{"temperature"})
-	if fromTemperature != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "temperature"}, fromTemperature)
-	}
-
-	fromTopP := getValueByPath(fromObject, []string{"topP"})
-	if fromTopP != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "topP"}, fromTopP)
-	}
-
-	fromTopK := getValueByPath(fromObject, []string{"topK"})
-	if fromTopK != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "topK"}, fromTopK)
-	}
-
-	fromMaxOutputTokens := getValueByPath(fromObject, []string{"maxOutputTokens"})
-	if fromMaxOutputTokens != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "maxOutputTokens"}, fromMaxOutputTokens)
-	}
-
-	fromMediaResolution := getValueByPath(fromObject, []string{"mediaResolution"})
-	if fromMediaResolution != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "mediaResolution"}, fromMediaResolution)
-	}
-
-	fromSeed := getValueByPath(fromObject, []string{"seed"})
-	if fromSeed != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "seed"}, fromSeed)
-	}
-
-	fromSpeechConfig := getValueByPath(fromObject, []string{"speechConfig"})
-	if fromSpeechConfig != nil {
-		fromSpeechConfig, err = tLiveSpeechConfig(fromSpeechConfig)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSpeechConfig, err = speechConfigToVertex(fromSpeechConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "speechConfig"}, fromSpeechConfig)
-	}
-
-	fromEnableAffectiveDialog := getValueByPath(fromObject, []string{"enableAffectiveDialog"})
-	if fromEnableAffectiveDialog != nil {
-		setValueByPath(parentObject, []string{"setup", "generationConfig", "enableAffectiveDialog"}, fromEnableAffectiveDialog)
-	}
-
-	fromSystemInstruction := getValueByPath(fromObject, []string{"systemInstruction"})
-	if fromSystemInstruction != nil {
-		fromSystemInstruction, err = tContent(fromSystemInstruction)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "systemInstruction"}, fromSystemInstruction)
-	}
-
-	fromTools := getValueByPath(fromObject, []string{"tools"})
-	if fromTools != nil {
-		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
-		if err != nil {
-			return nil, err
-		}
-
-		fromTools, err = tTools(fromTools)
-		if err != nil {
-			return nil, err
-		}
-
-		fromTools, err = applyConverterToSlice(fromTools.([]any), toolToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "tools"}, fromTools)
-	}
-
-	fromSessionResumption := getValueByPath(fromObject, []string{"sessionResumption"})
-	if fromSessionResumption != nil {
-		fromSessionResumption, err = sessionResumptionConfigToVertex(fromSessionResumption.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "sessionResumption"}, fromSessionResumption)
-	}
-
-	fromInputAudioTranscription := getValueByPath(fromObject, []string{"inputAudioTranscription"})
-	if fromInputAudioTranscription != nil {
-		fromInputAudioTranscription, err = audioTranscriptionConfigToVertex(fromInputAudioTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "inputAudioTranscription"}, fromInputAudioTranscription)
-	}
-
-	fromOutputAudioTranscription := getValueByPath(fromObject, []string{"outputAudioTranscription"})
-	if fromOutputAudioTranscription != nil {
-		fromOutputAudioTranscription, err = audioTranscriptionConfigToVertex(fromOutputAudioTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "outputAudioTranscription"}, fromOutputAudioTranscription)
-	}
-
-	fromRealtimeInputConfig := getValueByPath(fromObject, []string{"realtimeInputConfig"})
-	if fromRealtimeInputConfig != nil {
-		fromRealtimeInputConfig, err = realtimeInputConfigToVertex(fromRealtimeInputConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "realtimeInputConfig"}, fromRealtimeInputConfig)
-	}
-
-	fromContextWindowCompression := getValueByPath(fromObject, []string{"contextWindowCompression"})
-	if fromContextWindowCompression != nil {
-		fromContextWindowCompression, err = contextWindowCompressionConfigToVertex(fromContextWindowCompression.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "contextWindowCompression"}, fromContextWindowCompression)
-	}
-
-	fromProactivity := getValueByPath(fromObject, []string{"proactivity"})
-	if fromProactivity != nil {
-		fromProactivity, err = proactivityConfigToVertex(fromProactivity.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"setup", "proactivity"}, fromProactivity)
-	}
-
-	return toObject, nil
-}
-
-func liveConnectParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"setup", "model"}, fromModel)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = liveConnectConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func activityStartToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func activityEndToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func liveSendRealtimeInputParametersToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromMedia := getValueByPath(fromObject, []string{"media"})
-	if fromMedia != nil {
-		fromMedia, err = tBlobs(fromMedia)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"mediaChunks"}, fromMedia)
-	}
-
-	fromAudio := getValueByPath(fromObject, []string{"audio"})
-	if fromAudio != nil {
-		fromAudio, err = tAudioBlob(fromAudio)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"audio"}, fromAudio)
-	}
-
-	fromAudioStreamEnd := getValueByPath(fromObject, []string{"audioStreamEnd"})
-	if fromAudioStreamEnd != nil {
-		setValueByPath(toObject, []string{"audioStreamEnd"}, fromAudioStreamEnd)
-	}
-
-	fromVideo := getValueByPath(fromObject, []string{"video"})
-	if fromVideo != nil {
-		fromVideo, err = tImageBlob(fromVideo)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"video"}, fromVideo)
-	}
-
-	fromText := getValueByPath(fromObject, []string{"text"})
-	if fromText != nil {
-		setValueByPath(toObject, []string{"text"}, fromText)
-	}
-
-	fromActivityStart := getValueByPath(fromObject, []string{"activityStart"})
-	if fromActivityStart != nil {
-		fromActivityStart, err = activityStartToVertex(fromActivityStart.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"activityStart"}, fromActivityStart)
-	}
-
-	fromActivityEnd := getValueByPath(fromObject, []string{"activityEnd"})
-	if fromActivityEnd != nil {
-		fromActivityEnd, err = activityEndToVertex(fromActivityEnd.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"activityEnd"}, fromActivityEnd)
-	}
-
-	return toObject, nil
-}
-
-func liveClientSetupToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		setValueByPath(toObject, []string{"model"}, fromModel)
-	}
-
-	fromGenerationConfig := getValueByPath(fromObject, []string{"generationConfig"})
-	if fromGenerationConfig != nil {
-		setValueByPath(toObject, []string{"generationConfig"}, fromGenerationConfig)
-	}
-
-	fromSystemInstruction := getValueByPath(fromObject, []string{"systemInstruction"})
-	if fromSystemInstruction != nil {
-		fromSystemInstruction, err = tContent(fromSystemInstruction)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"systemInstruction"}, fromSystemInstruction)
-	}
-
-	fromTools := getValueByPath(fromObject, []string{"tools"})
-	if fromTools != nil {
-		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
-		if err != nil {
-			return nil, err
-		}
-
-		fromTools, err = tTools(fromTools)
-		if err != nil {
-			return nil, err
-		}
-
-		fromTools, err = applyConverterToSlice(fromTools.([]any), toolToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"tools"}, fromTools)
-	}
-
-	fromRealtimeInputConfig := getValueByPath(fromObject, []string{"realtimeInputConfig"})
-	if fromRealtimeInputConfig != nil {
-		fromRealtimeInputConfig, err = realtimeInputConfigToVertex(fromRealtimeInputConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"realtimeInputConfig"}, fromRealtimeInputConfig)
-	}
-
-	fromSessionResumption := getValueByPath(fromObject, []string{"sessionResumption"})
-	if fromSessionResumption != nil {
-		fromSessionResumption, err = sessionResumptionConfigToVertex(fromSessionResumption.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"sessionResumption"}, fromSessionResumption)
-	}
-
-	fromContextWindowCompression := getValueByPath(fromObject, []string{"contextWindowCompression"})
-	if fromContextWindowCompression != nil {
-		fromContextWindowCompression, err = contextWindowCompressionConfigToVertex(fromContextWindowCompression.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"contextWindowCompression"}, fromContextWindowCompression)
-	}
-
-	fromInputAudioTranscription := getValueByPath(fromObject, []string{"inputAudioTranscription"})
-	if fromInputAudioTranscription != nil {
-		fromInputAudioTranscription, err = audioTranscriptionConfigToVertex(fromInputAudioTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inputAudioTranscription"}, fromInputAudioTranscription)
-	}
-
-	fromOutputAudioTranscription := getValueByPath(fromObject, []string{"outputAudioTranscription"})
-	if fromOutputAudioTranscription != nil {
-		fromOutputAudioTranscription, err = audioTranscriptionConfigToVertex(fromOutputAudioTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"outputAudioTranscription"}, fromOutputAudioTranscription)
-	}
-
-	fromProactivity := getValueByPath(fromObject, []string{"proactivity"})
-	if fromProactivity != nil {
-		fromProactivity, err = proactivityConfigToVertex(fromProactivity.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"proactivity"}, fromProactivity)
-	}
-
-	return toObject, nil
-}
-
-func liveClientContentToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTurns := getValueByPath(fromObject, []string{"turns"})
+	fromTurns := InternalGetValueByPath(fromObject, []string{"turns"})
 	if fromTurns != nil {
-		fromTurns, err = applyConverterToSlice(fromTurns.([]any), contentToVertex)
+		fromTurns, err = InternalApplyConverterToSliceWithRoot(fromTurns.([]any), contentToVertex, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"turns"}, fromTurns)
+		InternalSetValueByPath(toObject, []string{"turns"}, fromTurns)
 	}
 
-	fromTurnComplete := getValueByPath(fromObject, []string{"turnComplete"})
+	fromTurnComplete := InternalGetValueByPath(fromObject, []string{"turnComplete"})
 	if fromTurnComplete != nil {
-		setValueByPath(toObject, []string{"turnComplete"}, fromTurnComplete)
+		InternalSetValueByPath(toObject, []string{"turnComplete"}, fromTurnComplete)
 	}
 
 	return toObject, nil
 }
 
-func liveClientRealtimeInputToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func liveClientContextUpdateToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromMediaChunks := getValueByPath(fromObject, []string{"mediaChunks"})
-	if fromMediaChunks != nil {
-		setValueByPath(toObject, []string{"mediaChunks"}, fromMediaChunks)
-	}
-
-	fromActivityStart := getValueByPath(fromObject, []string{"activityStart"})
-	if fromActivityStart != nil {
-		fromActivityStart, err = activityStartToVertex(fromActivityStart.(map[string]any), toObject)
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
+	if fromSystemInstruction != nil {
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"activityStart"}, fromActivityStart)
-	}
-
-	fromActivityEnd := getValueByPath(fromObject, []string{"activityEnd"})
-	if fromActivityEnd != nil {
-		fromActivityEnd, err = activityEndToVertex(fromActivityEnd.(map[string]any), toObject)
+		fromSystemInstruction, err = contentToMldev(fromSystemInstruction.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"activityEnd"}, fromActivityEnd)
+		InternalSetValueByPath(toObject, []string{"systemInstruction"}, fromSystemInstruction)
 	}
 
-	return toObject, nil
-}
-
-func functionResponseToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-	if getValueByPath(fromObject, []string{"willContinue"}) != nil {
-		return nil, fmt.Errorf("willContinue parameter is not supported in Vertex AI")
-	}
-
-	if getValueByPath(fromObject, []string{"scheduling"}) != nil {
-		return nil, fmt.Errorf("scheduling parameter is not supported in Vertex AI")
-	}
-
-	fromId := getValueByPath(fromObject, []string{"id"})
-	if fromId != nil {
-		setValueByPath(toObject, []string{"id"}, fromId)
-	}
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromResponse := getValueByPath(fromObject, []string{"response"})
-	if fromResponse != nil {
-		setValueByPath(toObject, []string{"response"}, fromResponse)
-	}
-
-	return toObject, nil
-}
-
-func liveClientToolResponseToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFunctionResponses := getValueByPath(fromObject, []string{"functionResponses"})
-	if fromFunctionResponses != nil {
-		fromFunctionResponses, err = applyConverterToSlice(fromFunctionResponses.([]any), functionResponseToVertex)
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = liveClientContextUpdateToolsToMldev(fromTools.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"functionResponses"}, fromFunctionResponses)
+		InternalSetValueByPath(toObject, []string{"tools"}, fromTools)
 	}
 
 	return toObject, nil
 }
 
-func liveClientMessageToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func liveClientContextUpdateToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromSetup := getValueByPath(fromObject, []string{"setup"})
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
+	if fromSystemInstruction != nil {
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
+		if err != nil {
+			return nil, err
+		}
+
+		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"systemInstruction"}, fromSystemInstruction)
+	}
+
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = liveClientContextUpdateToolsToVertex(fromTools.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"tools"}, fromTools)
+	}
+
+	return toObject, nil
+}
+
+func liveClientContextUpdateToolsToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalTTools(fromTools)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"tools"}, fromTools)
+	}
+
+	return toObject, nil
+}
+
+func liveClientContextUpdateToolsToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalTTools(fromTools)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"tools"}, fromTools)
+	}
+
+	return toObject, nil
+}
+
+func liveClientMessageToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSetup := InternalGetValueByPath(fromObject, []string{"setup"})
 	if fromSetup != nil {
-		fromSetup, err = liveClientSetupToVertex(fromSetup.(map[string]any), toObject)
+		fromSetup, err = liveClientSetupToMldev(fromSetup.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"setup"}, fromSetup)
+		InternalSetValueByPath(toObject, []string{"setup"}, fromSetup)
 	}
 
-	fromClientContent := getValueByPath(fromObject, []string{"clientContent"})
+	fromClientContent := InternalGetValueByPath(fromObject, []string{"clientContent"})
 	if fromClientContent != nil {
-		fromClientContent, err = liveClientContentToVertex(fromClientContent.(map[string]any), toObject)
+		fromClientContent, err = liveClientContentToMldev(fromClientContent.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"clientContent"}, fromClientContent)
+		InternalSetValueByPath(toObject, []string{"clientContent"}, fromClientContent)
 	}
 
-	fromRealtimeInput := getValueByPath(fromObject, []string{"realtimeInput"})
+	fromRealtimeInput := InternalGetValueByPath(fromObject, []string{"realtimeInput"})
 	if fromRealtimeInput != nil {
-		fromRealtimeInput, err = liveClientRealtimeInputToVertex(fromRealtimeInput.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"realtimeInput"}, fromRealtimeInput)
+		InternalSetValueByPath(toObject, []string{"realtimeInput"}, fromRealtimeInput)
 	}
 
-	fromToolResponse := getValueByPath(fromObject, []string{"toolResponse"})
+	fromToolResponse := InternalGetValueByPath(fromObject, []string{"toolResponse"})
 	if fromToolResponse != nil {
-		fromToolResponse, err = liveClientToolResponseToVertex(fromToolResponse.(map[string]any), toObject)
+		InternalSetValueByPath(toObject, []string{"toolResponse"}, fromToolResponse)
+	}
+
+	fromContextUpdate := InternalGetValueByPath(fromObject, []string{"contextUpdate"})
+	if fromContextUpdate != nil {
+		fromContextUpdate, err = liveClientContextUpdateToMldev(fromContextUpdate.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"toolResponse"}, fromToolResponse)
+		InternalSetValueByPath(toObject, []string{"contextUpdate"}, fromContextUpdate)
 	}
 
 	return toObject, nil
 }
 
-func liveServerSetupCompleteFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func liveClientMessageToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
+
+	fromSetup := InternalGetValueByPath(fromObject, []string{"setup"})
+	if fromSetup != nil {
+		fromSetup, err = liveClientSetupToVertex(fromSetup.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"setup"}, fromSetup)
+	}
+
+	fromClientContent := InternalGetValueByPath(fromObject, []string{"clientContent"})
+	if fromClientContent != nil {
+		fromClientContent, err = liveClientContentToVertex(fromClientContent.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"clientContent"}, fromClientContent)
+	}
+
+	fromRealtimeInput := InternalGetValueByPath(fromObject, []string{"realtimeInput"})
+	if fromRealtimeInput != nil {
+		InternalSetValueByPath(toObject, []string{"realtimeInput"}, fromRealtimeInput)
+	}
+
+	fromToolResponse := InternalGetValueByPath(fromObject, []string{"toolResponse"})
+	if fromToolResponse != nil {
+		InternalSetValueByPath(toObject, []string{"toolResponse"}, fromToolResponse)
+	}
+
+	fromContextUpdate := InternalGetValueByPath(fromObject, []string{"contextUpdate"})
+	if fromContextUpdate != nil {
+		fromContextUpdate, err = liveClientContextUpdateToVertex(fromContextUpdate.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"contextUpdate"}, fromContextUpdate)
+	}
 
 	return toObject, nil
 }
 
-func transcriptionFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func liveClientSetupToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromText := getValueByPath(fromObject, []string{"text"})
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		InternalSetValueByPath(toObject, []string{"model"}, fromModel)
+	}
+
+	fromGenerationConfig := InternalGetValueByPath(fromObject, []string{"generationConfig"})
+	if fromGenerationConfig != nil {
+		InternalSetValueByPath(toObject, []string{"generationConfig"}, fromGenerationConfig)
+	}
+
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
+	if fromSystemInstruction != nil {
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
+		if err != nil {
+			return nil, err
+		}
+
+		fromSystemInstruction, err = contentToMldev(fromSystemInstruction.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"systemInstruction"}, fromSystemInstruction)
+	}
+
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalTTools(fromTools)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"tools"}, fromTools)
+	}
+
+	fromRealtimeInputConfig := InternalGetValueByPath(fromObject, []string{"realtimeInputConfig"})
+	if fromRealtimeInputConfig != nil {
+		InternalSetValueByPath(toObject, []string{"realtimeInputConfig"}, fromRealtimeInputConfig)
+	}
+
+	fromSessionResumption := InternalGetValueByPath(fromObject, []string{"sessionResumption"})
+	if fromSessionResumption != nil {
+		fromSessionResumption, err = sessionResumptionConfigToMldev(fromSessionResumption.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"sessionResumption"}, fromSessionResumption)
+	}
+
+	fromContextWindowCompression := InternalGetValueByPath(fromObject, []string{"contextWindowCompression"})
+	if fromContextWindowCompression != nil {
+		InternalSetValueByPath(toObject, []string{"contextWindowCompression"}, fromContextWindowCompression)
+	}
+
+	fromInputAudioTranscription := InternalGetValueByPath(fromObject, []string{"inputAudioTranscription"})
+	if fromInputAudioTranscription != nil {
+		InternalSetValueByPath(toObject, []string{"inputAudioTranscription"}, fromInputAudioTranscription)
+	}
+
+	fromOutputAudioTranscription := InternalGetValueByPath(fromObject, []string{"outputAudioTranscription"})
+	if fromOutputAudioTranscription != nil {
+		InternalSetValueByPath(toObject, []string{"outputAudioTranscription"}, fromOutputAudioTranscription)
+	}
+
+	fromProactivity := InternalGetValueByPath(fromObject, []string{"proactivity"})
+	if fromProactivity != nil {
+		InternalSetValueByPath(toObject, []string{"proactivity"}, fromProactivity)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"explicitVadSignal"}) != nil {
+		return nil, fmt.Errorf("explicitVadSignal parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromAvatarConfig := InternalGetValueByPath(fromObject, []string{"avatarConfig"})
+	if fromAvatarConfig != nil {
+		InternalSetValueByPath(toObject, []string{"avatarConfig"}, fromAvatarConfig)
+	}
+
+	fromSafetySettings := InternalGetValueByPath(fromObject, []string{"safetySettings"})
+	if fromSafetySettings != nil {
+		fromSafetySettings, err = InternalApplyConverterToSliceWithRoot(fromSafetySettings.([]any), safetySettingToMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"safetySettings"}, fromSafetySettings)
+	}
+
+	fromHistoryConfig := InternalGetValueByPath(fromObject, []string{"historyConfig"})
+	if fromHistoryConfig != nil {
+		InternalSetValueByPath(toObject, []string{"historyConfig"}, fromHistoryConfig)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(toObject, []string{"labels"}, fromLabels)
+	}
+
+	return toObject, nil
+}
+
+func liveClientSetupToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		InternalSetValueByPath(toObject, []string{"model"}, fromModel)
+	}
+
+	fromGenerationConfig := InternalGetValueByPath(fromObject, []string{"generationConfig"})
+	if fromGenerationConfig != nil {
+		fromGenerationConfig, err = generationConfigToVertex(fromGenerationConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"generationConfig"}, fromGenerationConfig)
+	}
+
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
+	if fromSystemInstruction != nil {
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
+		if err != nil {
+			return nil, err
+		}
+
+		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"systemInstruction"}, fromSystemInstruction)
+	}
+
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalTTools(fromTools)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"tools"}, fromTools)
+	}
+
+	fromRealtimeInputConfig := InternalGetValueByPath(fromObject, []string{"realtimeInputConfig"})
+	if fromRealtimeInputConfig != nil {
+		InternalSetValueByPath(toObject, []string{"realtimeInputConfig"}, fromRealtimeInputConfig)
+	}
+
+	fromSessionResumption := InternalGetValueByPath(fromObject, []string{"sessionResumption"})
+	if fromSessionResumption != nil {
+		InternalSetValueByPath(toObject, []string{"sessionResumption"}, fromSessionResumption)
+	}
+
+	fromContextWindowCompression := InternalGetValueByPath(fromObject, []string{"contextWindowCompression"})
+	if fromContextWindowCompression != nil {
+		InternalSetValueByPath(toObject, []string{"contextWindowCompression"}, fromContextWindowCompression)
+	}
+
+	fromInputAudioTranscription := InternalGetValueByPath(fromObject, []string{"inputAudioTranscription"})
+	if fromInputAudioTranscription != nil {
+		InternalSetValueByPath(toObject, []string{"inputAudioTranscription"}, fromInputAudioTranscription)
+	}
+
+	fromOutputAudioTranscription := InternalGetValueByPath(fromObject, []string{"outputAudioTranscription"})
+	if fromOutputAudioTranscription != nil {
+		InternalSetValueByPath(toObject, []string{"outputAudioTranscription"}, fromOutputAudioTranscription)
+	}
+
+	fromProactivity := InternalGetValueByPath(fromObject, []string{"proactivity"})
+	if fromProactivity != nil {
+		InternalSetValueByPath(toObject, []string{"proactivity"}, fromProactivity)
+	}
+
+	fromExplicitVadSignal := InternalGetValueByPath(fromObject, []string{"explicitVadSignal"})
+	if fromExplicitVadSignal != nil {
+		InternalSetValueByPath(toObject, []string{"explicitVadSignal"}, fromExplicitVadSignal)
+	}
+
+	fromAvatarConfig := InternalGetValueByPath(fromObject, []string{"avatarConfig"})
+	if fromAvatarConfig != nil {
+		InternalSetValueByPath(toObject, []string{"avatarConfig"}, fromAvatarConfig)
+	}
+
+	fromSafetySettings := InternalGetValueByPath(fromObject, []string{"safetySettings"})
+	if fromSafetySettings != nil {
+		InternalSetValueByPath(toObject, []string{"safetySettings"}, fromSafetySettings)
+	}
+
+	fromHistoryConfig := InternalGetValueByPath(fromObject, []string{"historyConfig"})
+	if fromHistoryConfig != nil {
+		InternalSetValueByPath(toObject, []string{"historyConfig"}, fromHistoryConfig)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"labels"}) != nil {
+		return nil, fmt.Errorf("labels parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	return toObject, nil
+}
+
+func liveConnectConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromResponseModalities := InternalGetValueByPath(fromObject, []string{"responseModalities"})
+	if fromResponseModalities != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "responseModalities"}, fromResponseModalities)
+	}
+
+	fromTemperature := InternalGetValueByPath(fromObject, []string{"temperature"})
+	if fromTemperature != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "temperature"}, fromTemperature)
+	}
+
+	fromTopP := InternalGetValueByPath(fromObject, []string{"topP"})
+	if fromTopP != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "topP"}, fromTopP)
+	}
+
+	fromTopK := InternalGetValueByPath(fromObject, []string{"topK"})
+	if fromTopK != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "topK"}, fromTopK)
+	}
+
+	fromMaxOutputTokens := InternalGetValueByPath(fromObject, []string{"maxOutputTokens"})
+	if fromMaxOutputTokens != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "maxOutputTokens"}, fromMaxOutputTokens)
+	}
+
+	fromMediaResolution := InternalGetValueByPath(fromObject, []string{"mediaResolution"})
+	if fromMediaResolution != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "mediaResolution"}, fromMediaResolution)
+	}
+
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
+	if fromSeed != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "seed"}, fromSeed)
+	}
+
+	fromSpeechConfig := InternalGetValueByPath(fromObject, []string{"speechConfig"})
+	if fromSpeechConfig != nil {
+		fromSpeechConfig, err = InternalTLiveSpeechConfig(fromSpeechConfig)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "speechConfig"}, fromSpeechConfig)
+	}
+
+	fromThinkingConfig := InternalGetValueByPath(fromObject, []string{"thinkingConfig"})
+	if fromThinkingConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "thinkingConfig"}, fromThinkingConfig)
+	}
+
+	fromEnableAffectiveDialog := InternalGetValueByPath(fromObject, []string{"enableAffectiveDialog"})
+	if fromEnableAffectiveDialog != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "enableAffectiveDialog"}, fromEnableAffectiveDialog)
+	}
+
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
+	if fromSystemInstruction != nil {
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
+		if err != nil {
+			return nil, err
+		}
+
+		fromSystemInstruction, err = contentToMldev(fromSystemInstruction.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"setup", "systemInstruction"}, fromSystemInstruction)
+	}
+
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalTTools(fromTools)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"setup", "tools"}, fromTools)
+	}
+
+	fromSessionResumption := InternalGetValueByPath(fromObject, []string{"sessionResumption"})
+	if fromSessionResumption != nil {
+		fromSessionResumption, err = sessionResumptionConfigToMldev(fromSessionResumption.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"setup", "sessionResumption"}, fromSessionResumption)
+	}
+
+	fromInputAudioTranscription := InternalGetValueByPath(fromObject, []string{"inputAudioTranscription"})
+	if fromInputAudioTranscription != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "inputAudioTranscription"}, fromInputAudioTranscription)
+	}
+
+	fromOutputAudioTranscription := InternalGetValueByPath(fromObject, []string{"outputAudioTranscription"})
+	if fromOutputAudioTranscription != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "outputAudioTranscription"}, fromOutputAudioTranscription)
+	}
+
+	fromRealtimeInputConfig := InternalGetValueByPath(fromObject, []string{"realtimeInputConfig"})
+	if fromRealtimeInputConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "realtimeInputConfig"}, fromRealtimeInputConfig)
+	}
+
+	fromContextWindowCompression := InternalGetValueByPath(fromObject, []string{"contextWindowCompression"})
+	if fromContextWindowCompression != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "contextWindowCompression"}, fromContextWindowCompression)
+	}
+
+	fromProactivity := InternalGetValueByPath(fromObject, []string{"proactivity"})
+	if fromProactivity != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "proactivity"}, fromProactivity)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"explicitVadSignal"}) != nil {
+		return nil, fmt.Errorf("explicitVadSignal parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromAvatarConfig := InternalGetValueByPath(fromObject, []string{"avatarConfig"})
+	if fromAvatarConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "avatarConfig"}, fromAvatarConfig)
+	}
+
+	fromSafetySettings := InternalGetValueByPath(fromObject, []string{"safetySettings"})
+	if fromSafetySettings != nil {
+		fromSafetySettings, err = InternalApplyConverterToSliceWithRoot(fromSafetySettings.([]any), safetySettingToMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"setup", "safetySettings"}, fromSafetySettings)
+	}
+
+	fromTranslationConfig := InternalGetValueByPath(fromObject, []string{"translationConfig"})
+	if fromTranslationConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "translationConfig"}, fromTranslationConfig)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "labels"}, fromLabels)
+	}
+
+	return toObject, nil
+}
+
+func liveConnectConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromResponseModalities := InternalGetValueByPath(fromObject, []string{"responseModalities"})
+	if fromResponseModalities != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "responseModalities"}, fromResponseModalities)
+	}
+
+	fromTemperature := InternalGetValueByPath(fromObject, []string{"temperature"})
+	if fromTemperature != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "temperature"}, fromTemperature)
+	}
+
+	fromTopP := InternalGetValueByPath(fromObject, []string{"topP"})
+	if fromTopP != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "topP"}, fromTopP)
+	}
+
+	fromTopK := InternalGetValueByPath(fromObject, []string{"topK"})
+	if fromTopK != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "topK"}, fromTopK)
+	}
+
+	fromMaxOutputTokens := InternalGetValueByPath(fromObject, []string{"maxOutputTokens"})
+	if fromMaxOutputTokens != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "maxOutputTokens"}, fromMaxOutputTokens)
+	}
+
+	fromMediaResolution := InternalGetValueByPath(fromObject, []string{"mediaResolution"})
+	if fromMediaResolution != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "mediaResolution"}, fromMediaResolution)
+	}
+
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
+	if fromSeed != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "seed"}, fromSeed)
+	}
+
+	fromSpeechConfig := InternalGetValueByPath(fromObject, []string{"speechConfig"})
+	if fromSpeechConfig != nil {
+		fromSpeechConfig, err = InternalTLiveSpeechConfig(fromSpeechConfig)
+		if err != nil {
+			return nil, err
+		}
+
+		fromSpeechConfig, err = speechConfigToVertex(fromSpeechConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "speechConfig"}, fromSpeechConfig)
+	}
+
+	fromThinkingConfig := InternalGetValueByPath(fromObject, []string{"thinkingConfig"})
+	if fromThinkingConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "thinkingConfig"}, fromThinkingConfig)
+	}
+
+	fromEnableAffectiveDialog := InternalGetValueByPath(fromObject, []string{"enableAffectiveDialog"})
+	if fromEnableAffectiveDialog != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "enableAffectiveDialog"}, fromEnableAffectiveDialog)
+	}
+
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
+	if fromSystemInstruction != nil {
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
+		if err != nil {
+			return nil, err
+		}
+
+		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"setup", "systemInstruction"}, fromSystemInstruction)
+	}
+
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalTTools(fromTools)
+		if err != nil {
+			return nil, err
+		}
+
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"setup", "tools"}, fromTools)
+	}
+
+	fromSessionResumption := InternalGetValueByPath(fromObject, []string{"sessionResumption"})
+	if fromSessionResumption != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "sessionResumption"}, fromSessionResumption)
+	}
+
+	fromInputAudioTranscription := InternalGetValueByPath(fromObject, []string{"inputAudioTranscription"})
+	if fromInputAudioTranscription != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "inputAudioTranscription"}, fromInputAudioTranscription)
+	}
+
+	fromOutputAudioTranscription := InternalGetValueByPath(fromObject, []string{"outputAudioTranscription"})
+	if fromOutputAudioTranscription != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "outputAudioTranscription"}, fromOutputAudioTranscription)
+	}
+
+	fromRealtimeInputConfig := InternalGetValueByPath(fromObject, []string{"realtimeInputConfig"})
+	if fromRealtimeInputConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "realtimeInputConfig"}, fromRealtimeInputConfig)
+	}
+
+	fromContextWindowCompression := InternalGetValueByPath(fromObject, []string{"contextWindowCompression"})
+	if fromContextWindowCompression != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "contextWindowCompression"}, fromContextWindowCompression)
+	}
+
+	fromProactivity := InternalGetValueByPath(fromObject, []string{"proactivity"})
+	if fromProactivity != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "proactivity"}, fromProactivity)
+	}
+
+	fromExplicitVadSignal := InternalGetValueByPath(fromObject, []string{"explicitVadSignal"})
+	if fromExplicitVadSignal != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "explicitVadSignal"}, fromExplicitVadSignal)
+	}
+
+	fromAvatarConfig := InternalGetValueByPath(fromObject, []string{"avatarConfig"})
+	if fromAvatarConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "avatarConfig"}, fromAvatarConfig)
+	}
+
+	fromSafetySettings := InternalGetValueByPath(fromObject, []string{"safetySettings"})
+	if fromSafetySettings != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "safetySettings"}, fromSafetySettings)
+	}
+
+	fromTranslationConfig := InternalGetValueByPath(fromObject, []string{"translationConfig"})
+	if fromTranslationConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "generationConfig", "translationConfig"}, fromTranslationConfig)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(parentObject, []string{"setup", "labels"}, fromLabels)
+	}
+
+	return toObject, nil
+}
+
+func liveConnectParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"setup", "model"}, fromModel)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		fromConfig, err = liveConnectConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"config"}, fromConfig)
+	}
+
+	return toObject, nil
+}
+
+func liveConnectParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"setup", "model"}, fromModel)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		fromConfig, err = liveConnectConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"config"}, fromConfig)
+	}
+
+	return toObject, nil
+}
+
+func liveSendRealtimeInputParametersToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromMedia := InternalGetValueByPath(fromObject, []string{"media"})
+	if fromMedia != nil {
+		fromMedia, err = InternalTBlobs(fromMedia)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"mediaChunks"}, fromMedia)
+	}
+
+	fromAudio := InternalGetValueByPath(fromObject, []string{"audio"})
+	if fromAudio != nil {
+		fromAudio, err = InternalTAudioBlob(fromAudio)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"audio"}, fromAudio)
+	}
+
+	fromAudioStreamEnd := InternalGetValueByPath(fromObject, []string{"audioStreamEnd"})
+	if fromAudioStreamEnd != nil {
+		InternalSetValueByPath(toObject, []string{"audioStreamEnd"}, fromAudioStreamEnd)
+	}
+
+	fromVideo := InternalGetValueByPath(fromObject, []string{"video"})
+	if fromVideo != nil {
+		fromVideo, err = InternalTImageBlob(fromVideo)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"video"}, fromVideo)
+	}
+
+	fromText := InternalGetValueByPath(fromObject, []string{"text"})
 	if fromText != nil {
-		setValueByPath(toObject, []string{"text"}, fromText)
+		InternalSetValueByPath(toObject, []string{"text"}, fromText)
 	}
 
-	fromFinished := getValueByPath(fromObject, []string{"finished"})
-	if fromFinished != nil {
-		setValueByPath(toObject, []string{"finished"}, fromFinished)
+	fromActivityStart := InternalGetValueByPath(fromObject, []string{"activityStart"})
+	if fromActivityStart != nil {
+		InternalSetValueByPath(toObject, []string{"activityStart"}, fromActivityStart)
 	}
 
-	return toObject, nil
-}
-
-func liveServerContentFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModelTurn := getValueByPath(fromObject, []string{"modelTurn"})
-	if fromModelTurn != nil {
-		fromModelTurn, err = contentFromMldev(fromModelTurn.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"modelTurn"}, fromModelTurn)
-	}
-
-	fromTurnComplete := getValueByPath(fromObject, []string{"turnComplete"})
-	if fromTurnComplete != nil {
-		setValueByPath(toObject, []string{"turnComplete"}, fromTurnComplete)
-	}
-
-	fromInterrupted := getValueByPath(fromObject, []string{"interrupted"})
-	if fromInterrupted != nil {
-		setValueByPath(toObject, []string{"interrupted"}, fromInterrupted)
-	}
-
-	fromGroundingMetadata := getValueByPath(fromObject, []string{"groundingMetadata"})
-	if fromGroundingMetadata != nil {
-		setValueByPath(toObject, []string{"groundingMetadata"}, fromGroundingMetadata)
-	}
-
-	fromGenerationComplete := getValueByPath(fromObject, []string{"generationComplete"})
-	if fromGenerationComplete != nil {
-		setValueByPath(toObject, []string{"generationComplete"}, fromGenerationComplete)
-	}
-
-	fromInputTranscription := getValueByPath(fromObject, []string{"inputTranscription"})
-	if fromInputTranscription != nil {
-		fromInputTranscription, err = transcriptionFromMldev(fromInputTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inputTranscription"}, fromInputTranscription)
-	}
-
-	fromOutputTranscription := getValueByPath(fromObject, []string{"outputTranscription"})
-	if fromOutputTranscription != nil {
-		fromOutputTranscription, err = transcriptionFromMldev(fromOutputTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"outputTranscription"}, fromOutputTranscription)
-	}
-
-	fromUrlContextMetadata := getValueByPath(fromObject, []string{"urlContextMetadata"})
-	if fromUrlContextMetadata != nil {
-		fromUrlContextMetadata, err = urlContextMetadataFromMldev(fromUrlContextMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"urlContextMetadata"}, fromUrlContextMetadata)
+	fromActivityEnd := InternalGetValueByPath(fromObject, []string{"activityEnd"})
+	if fromActivityEnd != nil {
+		InternalSetValueByPath(toObject, []string{"activityEnd"}, fromActivityEnd)
 	}
 
 	return toObject, nil
 }
 
-func functionCallFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func liveSendRealtimeInputParametersToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromId := getValueByPath(fromObject, []string{"id"})
-	if fromId != nil {
-		setValueByPath(toObject, []string{"id"}, fromId)
-	}
-
-	fromArgs := getValueByPath(fromObject, []string{"args"})
-	if fromArgs != nil {
-		setValueByPath(toObject, []string{"args"}, fromArgs)
-	}
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	return toObject, nil
-}
-
-func liveServerToolCallFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFunctionCalls := getValueByPath(fromObject, []string{"functionCalls"})
-	if fromFunctionCalls != nil {
-		fromFunctionCalls, err = applyConverterToSlice(fromFunctionCalls.([]any), functionCallFromMldev)
+	fromMedia := InternalGetValueByPath(fromObject, []string{"media"})
+	if fromMedia != nil {
+		fromMedia, err = InternalTBlobs(fromMedia)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"functionCalls"}, fromFunctionCalls)
+		InternalSetValueByPath(toObject, []string{"mediaChunks"}, fromMedia)
 	}
 
-	return toObject, nil
-}
-
-func liveServerToolCallCancellationFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromIds := getValueByPath(fromObject, []string{"ids"})
-	if fromIds != nil {
-		setValueByPath(toObject, []string{"ids"}, fromIds)
-	}
-
-	return toObject, nil
-}
-
-func modalityTokenCountFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModality := getValueByPath(fromObject, []string{"modality"})
-	if fromModality != nil {
-		setValueByPath(toObject, []string{"modality"}, fromModality)
-	}
-
-	fromTokenCount := getValueByPath(fromObject, []string{"tokenCount"})
-	if fromTokenCount != nil {
-		setValueByPath(toObject, []string{"tokenCount"}, fromTokenCount)
-	}
-
-	return toObject, nil
-}
-
-func usageMetadataFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPromptTokenCount := getValueByPath(fromObject, []string{"promptTokenCount"})
-	if fromPromptTokenCount != nil {
-		setValueByPath(toObject, []string{"promptTokenCount"}, fromPromptTokenCount)
-	}
-
-	fromCachedContentTokenCount := getValueByPath(fromObject, []string{"cachedContentTokenCount"})
-	if fromCachedContentTokenCount != nil {
-		setValueByPath(toObject, []string{"cachedContentTokenCount"}, fromCachedContentTokenCount)
-	}
-
-	fromResponseTokenCount := getValueByPath(fromObject, []string{"responseTokenCount"})
-	if fromResponseTokenCount != nil {
-		setValueByPath(toObject, []string{"responseTokenCount"}, fromResponseTokenCount)
-	}
-
-	fromToolUsePromptTokenCount := getValueByPath(fromObject, []string{"toolUsePromptTokenCount"})
-	if fromToolUsePromptTokenCount != nil {
-		setValueByPath(toObject, []string{"toolUsePromptTokenCount"}, fromToolUsePromptTokenCount)
-	}
-
-	fromThoughtsTokenCount := getValueByPath(fromObject, []string{"thoughtsTokenCount"})
-	if fromThoughtsTokenCount != nil {
-		setValueByPath(toObject, []string{"thoughtsTokenCount"}, fromThoughtsTokenCount)
-	}
-
-	fromTotalTokenCount := getValueByPath(fromObject, []string{"totalTokenCount"})
-	if fromTotalTokenCount != nil {
-		setValueByPath(toObject, []string{"totalTokenCount"}, fromTotalTokenCount)
-	}
-
-	fromPromptTokensDetails := getValueByPath(fromObject, []string{"promptTokensDetails"})
-	if fromPromptTokensDetails != nil {
-		fromPromptTokensDetails, err = applyConverterToSlice(fromPromptTokensDetails.([]any), modalityTokenCountFromMldev)
+	fromAudio := InternalGetValueByPath(fromObject, []string{"audio"})
+	if fromAudio != nil {
+		fromAudio, err = InternalTAudioBlob(fromAudio)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"promptTokensDetails"}, fromPromptTokensDetails)
+		InternalSetValueByPath(toObject, []string{"audio"}, fromAudio)
 	}
 
-	fromCacheTokensDetails := getValueByPath(fromObject, []string{"cacheTokensDetails"})
-	if fromCacheTokensDetails != nil {
-		fromCacheTokensDetails, err = applyConverterToSlice(fromCacheTokensDetails.([]any), modalityTokenCountFromMldev)
+	fromAudioStreamEnd := InternalGetValueByPath(fromObject, []string{"audioStreamEnd"})
+	if fromAudioStreamEnd != nil {
+		InternalSetValueByPath(toObject, []string{"audioStreamEnd"}, fromAudioStreamEnd)
+	}
+
+	fromVideo := InternalGetValueByPath(fromObject, []string{"video"})
+	if fromVideo != nil {
+		fromVideo, err = InternalTImageBlob(fromVideo)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"cacheTokensDetails"}, fromCacheTokensDetails)
+		InternalSetValueByPath(toObject, []string{"video"}, fromVideo)
 	}
 
-	fromResponseTokensDetails := getValueByPath(fromObject, []string{"responseTokensDetails"})
-	if fromResponseTokensDetails != nil {
-		fromResponseTokensDetails, err = applyConverterToSlice(fromResponseTokensDetails.([]any), modalityTokenCountFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"responseTokensDetails"}, fromResponseTokensDetails)
-	}
-
-	fromToolUsePromptTokensDetails := getValueByPath(fromObject, []string{"toolUsePromptTokensDetails"})
-	if fromToolUsePromptTokensDetails != nil {
-		fromToolUsePromptTokensDetails, err = applyConverterToSlice(fromToolUsePromptTokensDetails.([]any), modalityTokenCountFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"toolUsePromptTokensDetails"}, fromToolUsePromptTokensDetails)
-	}
-
-	return toObject, nil
-}
-
-func liveServerGoAwayFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTimeLeft := getValueByPath(fromObject, []string{"timeLeft"})
-	if fromTimeLeft != nil {
-		setValueByPath(toObject, []string{"timeLeft"}, fromTimeLeft)
-	}
-
-	return toObject, nil
-}
-
-func liveServerSessionResumptionUpdateFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromNewHandle := getValueByPath(fromObject, []string{"newHandle"})
-	if fromNewHandle != nil {
-		setValueByPath(toObject, []string{"newHandle"}, fromNewHandle)
-	}
-
-	fromResumable := getValueByPath(fromObject, []string{"resumable"})
-	if fromResumable != nil {
-		setValueByPath(toObject, []string{"resumable"}, fromResumable)
-	}
-
-	fromLastConsumedClientMessageIndex := getValueByPath(fromObject, []string{"lastConsumedClientMessageIndex"})
-	if fromLastConsumedClientMessageIndex != nil {
-		setValueByPath(toObject, []string{"lastConsumedClientMessageIndex"}, fromLastConsumedClientMessageIndex)
-	}
-
-	return toObject, nil
-}
-
-func liveServerMessageFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSetupComplete := getValueByPath(fromObject, []string{"setupComplete"})
-	if fromSetupComplete != nil {
-		fromSetupComplete, err = liveServerSetupCompleteFromMldev(fromSetupComplete.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"setupComplete"}, fromSetupComplete)
-	}
-
-	fromServerContent := getValueByPath(fromObject, []string{"serverContent"})
-	if fromServerContent != nil {
-		fromServerContent, err = liveServerContentFromMldev(fromServerContent.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"serverContent"}, fromServerContent)
-	}
-
-	fromToolCall := getValueByPath(fromObject, []string{"toolCall"})
-	if fromToolCall != nil {
-		fromToolCall, err = liveServerToolCallFromMldev(fromToolCall.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"toolCall"}, fromToolCall)
-	}
-
-	fromToolCallCancellation := getValueByPath(fromObject, []string{"toolCallCancellation"})
-	if fromToolCallCancellation != nil {
-		fromToolCallCancellation, err = liveServerToolCallCancellationFromMldev(fromToolCallCancellation.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"toolCallCancellation"}, fromToolCallCancellation)
-	}
-
-	fromUsageMetadata := getValueByPath(fromObject, []string{"usageMetadata"})
-	if fromUsageMetadata != nil {
-		fromUsageMetadata, err = usageMetadataFromMldev(fromUsageMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
-	}
-
-	fromGoAway := getValueByPath(fromObject, []string{"goAway"})
-	if fromGoAway != nil {
-		fromGoAway, err = liveServerGoAwayFromMldev(fromGoAway.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"goAway"}, fromGoAway)
-	}
-
-	fromSessionResumptionUpdate := getValueByPath(fromObject, []string{"sessionResumptionUpdate"})
-	if fromSessionResumptionUpdate != nil {
-		fromSessionResumptionUpdate, err = liveServerSessionResumptionUpdateFromMldev(fromSessionResumptionUpdate.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"sessionResumptionUpdate"}, fromSessionResumptionUpdate)
-	}
-
-	return toObject, nil
-}
-
-func liveServerSetupCompleteFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSessionId := getValueByPath(fromObject, []string{"sessionId"})
-	if fromSessionId != nil {
-		setValueByPath(toObject, []string{"sessionId"}, fromSessionId)
-	}
-
-	return toObject, nil
-}
-
-func transcriptionFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromText := getValueByPath(fromObject, []string{"text"})
+	fromText := InternalGetValueByPath(fromObject, []string{"text"})
 	if fromText != nil {
-		setValueByPath(toObject, []string{"text"}, fromText)
+		InternalSetValueByPath(toObject, []string{"text"}, fromText)
 	}
 
-	fromFinished := getValueByPath(fromObject, []string{"finished"})
-	if fromFinished != nil {
-		setValueByPath(toObject, []string{"finished"}, fromFinished)
+	fromActivityStart := InternalGetValueByPath(fromObject, []string{"activityStart"})
+	if fromActivityStart != nil {
+		InternalSetValueByPath(toObject, []string{"activityStart"}, fromActivityStart)
 	}
 
-	return toObject, nil
-}
-
-func liveServerContentFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModelTurn := getValueByPath(fromObject, []string{"modelTurn"})
-	if fromModelTurn != nil {
-		fromModelTurn, err = contentFromVertex(fromModelTurn.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"modelTurn"}, fromModelTurn)
-	}
-
-	fromTurnComplete := getValueByPath(fromObject, []string{"turnComplete"})
-	if fromTurnComplete != nil {
-		setValueByPath(toObject, []string{"turnComplete"}, fromTurnComplete)
-	}
-
-	fromInterrupted := getValueByPath(fromObject, []string{"interrupted"})
-	if fromInterrupted != nil {
-		setValueByPath(toObject, []string{"interrupted"}, fromInterrupted)
-	}
-
-	fromGroundingMetadata := getValueByPath(fromObject, []string{"groundingMetadata"})
-	if fromGroundingMetadata != nil {
-		setValueByPath(toObject, []string{"groundingMetadata"}, fromGroundingMetadata)
-	}
-
-	fromGenerationComplete := getValueByPath(fromObject, []string{"generationComplete"})
-	if fromGenerationComplete != nil {
-		setValueByPath(toObject, []string{"generationComplete"}, fromGenerationComplete)
-	}
-
-	fromInputTranscription := getValueByPath(fromObject, []string{"inputTranscription"})
-	if fromInputTranscription != nil {
-		fromInputTranscription, err = transcriptionFromVertex(fromInputTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inputTranscription"}, fromInputTranscription)
-	}
-
-	fromOutputTranscription := getValueByPath(fromObject, []string{"outputTranscription"})
-	if fromOutputTranscription != nil {
-		fromOutputTranscription, err = transcriptionFromVertex(fromOutputTranscription.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"outputTranscription"}, fromOutputTranscription)
+	fromActivityEnd := InternalGetValueByPath(fromObject, []string{"activityEnd"})
+	if fromActivityEnd != nil {
+		InternalSetValueByPath(toObject, []string{"activityEnd"}, fromActivityEnd)
 	}
 
 	return toObject, nil
 }
 
-func functionCallFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func liveServerMessageFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromArgs := getValueByPath(fromObject, []string{"args"})
-	if fromArgs != nil {
-		setValueByPath(toObject, []string{"args"}, fromArgs)
-	}
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	return toObject, nil
-}
-
-func liveServerToolCallFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFunctionCalls := getValueByPath(fromObject, []string{"functionCalls"})
-	if fromFunctionCalls != nil {
-		fromFunctionCalls, err = applyConverterToSlice(fromFunctionCalls.([]any), functionCallFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"functionCalls"}, fromFunctionCalls)
-	}
-
-	return toObject, nil
-}
-
-func liveServerToolCallCancellationFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromIds := getValueByPath(fromObject, []string{"ids"})
-	if fromIds != nil {
-		setValueByPath(toObject, []string{"ids"}, fromIds)
-	}
-
-	return toObject, nil
-}
-
-func modalityTokenCountFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModality := getValueByPath(fromObject, []string{"modality"})
-	if fromModality != nil {
-		setValueByPath(toObject, []string{"modality"}, fromModality)
-	}
-
-	fromTokenCount := getValueByPath(fromObject, []string{"tokenCount"})
-	if fromTokenCount != nil {
-		setValueByPath(toObject, []string{"tokenCount"}, fromTokenCount)
-	}
-
-	return toObject, nil
-}
-
-func usageMetadataFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPromptTokenCount := getValueByPath(fromObject, []string{"promptTokenCount"})
-	if fromPromptTokenCount != nil {
-		setValueByPath(toObject, []string{"promptTokenCount"}, fromPromptTokenCount)
-	}
-
-	fromCachedContentTokenCount := getValueByPath(fromObject, []string{"cachedContentTokenCount"})
-	if fromCachedContentTokenCount != nil {
-		setValueByPath(toObject, []string{"cachedContentTokenCount"}, fromCachedContentTokenCount)
-	}
-
-	fromResponseTokenCount := getValueByPath(fromObject, []string{"candidatesTokenCount"})
-	if fromResponseTokenCount != nil {
-		setValueByPath(toObject, []string{"responseTokenCount"}, fromResponseTokenCount)
-	}
-
-	fromToolUsePromptTokenCount := getValueByPath(fromObject, []string{"toolUsePromptTokenCount"})
-	if fromToolUsePromptTokenCount != nil {
-		setValueByPath(toObject, []string{"toolUsePromptTokenCount"}, fromToolUsePromptTokenCount)
-	}
-
-	fromThoughtsTokenCount := getValueByPath(fromObject, []string{"thoughtsTokenCount"})
-	if fromThoughtsTokenCount != nil {
-		setValueByPath(toObject, []string{"thoughtsTokenCount"}, fromThoughtsTokenCount)
-	}
-
-	fromTotalTokenCount := getValueByPath(fromObject, []string{"totalTokenCount"})
-	if fromTotalTokenCount != nil {
-		setValueByPath(toObject, []string{"totalTokenCount"}, fromTotalTokenCount)
-	}
-
-	fromPromptTokensDetails := getValueByPath(fromObject, []string{"promptTokensDetails"})
-	if fromPromptTokensDetails != nil {
-		fromPromptTokensDetails, err = applyConverterToSlice(fromPromptTokensDetails.([]any), modalityTokenCountFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"promptTokensDetails"}, fromPromptTokensDetails)
-	}
-
-	fromCacheTokensDetails := getValueByPath(fromObject, []string{"cacheTokensDetails"})
-	if fromCacheTokensDetails != nil {
-		fromCacheTokensDetails, err = applyConverterToSlice(fromCacheTokensDetails.([]any), modalityTokenCountFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"cacheTokensDetails"}, fromCacheTokensDetails)
-	}
-
-	fromResponseTokensDetails := getValueByPath(fromObject, []string{"candidatesTokensDetails"})
-	if fromResponseTokensDetails != nil {
-		fromResponseTokensDetails, err = applyConverterToSlice(fromResponseTokensDetails.([]any), modalityTokenCountFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"responseTokensDetails"}, fromResponseTokensDetails)
-	}
-
-	fromToolUsePromptTokensDetails := getValueByPath(fromObject, []string{"toolUsePromptTokensDetails"})
-	if fromToolUsePromptTokensDetails != nil {
-		fromToolUsePromptTokensDetails, err = applyConverterToSlice(fromToolUsePromptTokensDetails.([]any), modalityTokenCountFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"toolUsePromptTokensDetails"}, fromToolUsePromptTokensDetails)
-	}
-
-	fromTrafficType := getValueByPath(fromObject, []string{"trafficType"})
-	if fromTrafficType != nil {
-		setValueByPath(toObject, []string{"trafficType"}, fromTrafficType)
-	}
-
-	return toObject, nil
-}
-
-func liveServerGoAwayFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTimeLeft := getValueByPath(fromObject, []string{"timeLeft"})
-	if fromTimeLeft != nil {
-		setValueByPath(toObject, []string{"timeLeft"}, fromTimeLeft)
-	}
-
-	return toObject, nil
-}
-
-func liveServerSessionResumptionUpdateFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromNewHandle := getValueByPath(fromObject, []string{"newHandle"})
-	if fromNewHandle != nil {
-		setValueByPath(toObject, []string{"newHandle"}, fromNewHandle)
-	}
-
-	fromResumable := getValueByPath(fromObject, []string{"resumable"})
-	if fromResumable != nil {
-		setValueByPath(toObject, []string{"resumable"}, fromResumable)
-	}
-
-	fromLastConsumedClientMessageIndex := getValueByPath(fromObject, []string{"lastConsumedClientMessageIndex"})
-	if fromLastConsumedClientMessageIndex != nil {
-		setValueByPath(toObject, []string{"lastConsumedClientMessageIndex"}, fromLastConsumedClientMessageIndex)
-	}
-
-	return toObject, nil
-}
-
-func liveServerMessageFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSetupComplete := getValueByPath(fromObject, []string{"setupComplete"})
+	fromSetupComplete := InternalGetValueByPath(fromObject, []string{"setupComplete"})
 	if fromSetupComplete != nil {
-		fromSetupComplete, err = liveServerSetupCompleteFromVertex(fromSetupComplete.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"setupComplete"}, fromSetupComplete)
+		InternalSetValueByPath(toObject, []string{"setupComplete"}, fromSetupComplete)
 	}
 
-	fromServerContent := getValueByPath(fromObject, []string{"serverContent"})
+	fromServerContent := InternalGetValueByPath(fromObject, []string{"serverContent"})
 	if fromServerContent != nil {
-		fromServerContent, err = liveServerContentFromVertex(fromServerContent.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"serverContent"}, fromServerContent)
+		InternalSetValueByPath(toObject, []string{"serverContent"}, fromServerContent)
 	}
 
-	fromToolCall := getValueByPath(fromObject, []string{"toolCall"})
+	fromToolCall := InternalGetValueByPath(fromObject, []string{"toolCall"})
 	if fromToolCall != nil {
-		fromToolCall, err = liveServerToolCallFromVertex(fromToolCall.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"toolCall"}, fromToolCall)
+		InternalSetValueByPath(toObject, []string{"toolCall"}, fromToolCall)
 	}
 
-	fromToolCallCancellation := getValueByPath(fromObject, []string{"toolCallCancellation"})
+	fromToolCallCancellation := InternalGetValueByPath(fromObject, []string{"toolCallCancellation"})
 	if fromToolCallCancellation != nil {
-		fromToolCallCancellation, err = liveServerToolCallCancellationFromVertex(fromToolCallCancellation.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"toolCallCancellation"}, fromToolCallCancellation)
+		InternalSetValueByPath(toObject, []string{"toolCallCancellation"}, fromToolCallCancellation)
 	}
 
-	fromUsageMetadata := getValueByPath(fromObject, []string{"usageMetadata"})
+	fromUsageMetadata := InternalGetValueByPath(fromObject, []string{"usageMetadata"})
 	if fromUsageMetadata != nil {
-		fromUsageMetadata, err = usageMetadataFromVertex(fromUsageMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
+		InternalSetValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
 	}
 
-	fromGoAway := getValueByPath(fromObject, []string{"goAway"})
+	fromGoAway := InternalGetValueByPath(fromObject, []string{"goAway"})
 	if fromGoAway != nil {
-		fromGoAway, err = liveServerGoAwayFromVertex(fromGoAway.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"goAway"}, fromGoAway)
+		InternalSetValueByPath(toObject, []string{"goAway"}, fromGoAway)
 	}
 
-	fromSessionResumptionUpdate := getValueByPath(fromObject, []string{"sessionResumptionUpdate"})
+	fromSessionResumptionUpdate := InternalGetValueByPath(fromObject, []string{"sessionResumptionUpdate"})
 	if fromSessionResumptionUpdate != nil {
-		fromSessionResumptionUpdate, err = liveServerSessionResumptionUpdateFromVertex(fromSessionResumptionUpdate.(map[string]any), toObject)
+		InternalSetValueByPath(toObject, []string{"sessionResumptionUpdate"}, fromSessionResumptionUpdate)
+	}
+
+	fromVoiceActivityDetectionSignal := InternalGetValueByPath(fromObject, []string{"voiceActivityDetectionSignal"})
+	if fromVoiceActivityDetectionSignal != nil {
+		InternalSetValueByPath(toObject, []string{"voiceActivityDetectionSignal"}, fromVoiceActivityDetectionSignal)
+	}
+
+	fromVoiceActivity := InternalGetValueByPath(fromObject, []string{"voiceActivity"})
+	if fromVoiceActivity != nil {
+		fromVoiceActivity, err = voiceActivityFromMldev(fromVoiceActivity.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"sessionResumptionUpdate"}, fromSessionResumptionUpdate)
+		InternalSetValueByPath(toObject, []string{"voiceActivity"}, fromVoiceActivity)
+	}
+
+	return toObject, nil
+}
+
+func liveServerMessageFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSetupComplete := InternalGetValueByPath(fromObject, []string{"setupComplete"})
+	if fromSetupComplete != nil {
+		InternalSetValueByPath(toObject, []string{"setupComplete"}, fromSetupComplete)
+	}
+
+	fromServerContent := InternalGetValueByPath(fromObject, []string{"serverContent"})
+	if fromServerContent != nil {
+		InternalSetValueByPath(toObject, []string{"serverContent"}, fromServerContent)
+	}
+
+	fromToolCall := InternalGetValueByPath(fromObject, []string{"toolCall"})
+	if fromToolCall != nil {
+		InternalSetValueByPath(toObject, []string{"toolCall"}, fromToolCall)
+	}
+
+	fromToolCallCancellation := InternalGetValueByPath(fromObject, []string{"toolCallCancellation"})
+	if fromToolCallCancellation != nil {
+		InternalSetValueByPath(toObject, []string{"toolCallCancellation"}, fromToolCallCancellation)
+	}
+
+	fromUsageMetadata := InternalGetValueByPath(fromObject, []string{"usageMetadata"})
+	if fromUsageMetadata != nil {
+		fromUsageMetadata, err = usageMetadataFromVertex(fromUsageMetadata.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
+	}
+
+	fromGoAway := InternalGetValueByPath(fromObject, []string{"goAway"})
+	if fromGoAway != nil {
+		InternalSetValueByPath(toObject, []string{"goAway"}, fromGoAway)
+	}
+
+	fromSessionResumptionUpdate := InternalGetValueByPath(fromObject, []string{"sessionResumptionUpdate"})
+	if fromSessionResumptionUpdate != nil {
+		InternalSetValueByPath(toObject, []string{"sessionResumptionUpdate"}, fromSessionResumptionUpdate)
+	}
+
+	fromVoiceActivityDetectionSignal := InternalGetValueByPath(fromObject, []string{"voiceActivityDetectionSignal"})
+	if fromVoiceActivityDetectionSignal != nil {
+		InternalSetValueByPath(toObject, []string{"voiceActivityDetectionSignal"}, fromVoiceActivityDetectionSignal)
+	}
+
+	fromVoiceActivity := InternalGetValueByPath(fromObject, []string{"voiceActivity"})
+	if fromVoiceActivity != nil {
+		fromVoiceActivity, err = voiceActivityFromVertex(fromVoiceActivity.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"voiceActivity"}, fromVoiceActivity)
+	}
+
+	return toObject, nil
+}
+
+func sessionResumptionConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromHandle := InternalGetValueByPath(fromObject, []string{"handle"})
+	if fromHandle != nil {
+		InternalSetValueByPath(toObject, []string{"handle"}, fromHandle)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"transparent"}) != nil {
+		return nil, fmt.Errorf("transparent parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	return toObject, nil
+}
+
+func voiceActivityFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromVoiceActivityType := InternalGetValueByPath(fromObject, []string{"type"})
+	if fromVoiceActivityType != nil {
+		InternalSetValueByPath(toObject, []string{"voiceActivityType"}, fromVoiceActivityType)
+	}
+
+	fromAudioOffset := InternalGetValueByPath(fromObject, []string{"audioOffset"})
+	if fromAudioOffset != nil {
+		InternalSetValueByPath(toObject, []string{"audioOffset"}, fromAudioOffset)
+	}
+
+	return toObject, nil
+}
+
+func voiceActivityFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromVoiceActivityType := InternalGetValueByPath(fromObject, []string{"type"})
+	if fromVoiceActivityType != nil {
+		InternalSetValueByPath(toObject, []string{"voiceActivityType"}, fromVoiceActivityType)
+	}
+
+	fromAudioOffset := InternalGetValueByPath(fromObject, []string{"audioOffset"})
+	if fromAudioOffset != nil {
+		InternalSetValueByPath(toObject, []string{"audioOffset"}, fromAudioOffset)
 	}
 
 	return toObject, nil
