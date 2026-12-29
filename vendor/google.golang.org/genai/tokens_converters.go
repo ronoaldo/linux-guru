@@ -1,4 +1,4 @@
-// Copyright 2025 Google LLC
+// Copyright 2026 Google LLC
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,65 +16,92 @@
 
 package genai
 
-import ()
+import (
+	"fmt"
+)
 
-func liveConnectConstraintsToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func createAuthTokenConfigToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"setup", "model"}, fromModel)
+	fromExpireTime := InternalGetValueByPath(fromObject, []string{"expireTime"})
+	if fromExpireTime != nil {
+		InternalSetValueByPath(parentObject, []string{"expireTime"}, fromExpireTime)
 	}
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = liveConnectConfigToMldev(fromConfig.(map[string]any), toObject)
+	fromNewSessionExpireTime := InternalGetValueByPath(fromObject, []string{"newSessionExpireTime"})
+	if fromNewSessionExpireTime != nil {
+		InternalSetValueByPath(parentObject, []string{"newSessionExpireTime"}, fromNewSessionExpireTime)
+	}
+
+	fromUses := InternalGetValueByPath(fromObject, []string{"uses"})
+	if fromUses != nil {
+		InternalSetValueByPath(parentObject, []string{"uses"}, fromUses)
+	}
+
+	fromLiveConnectConstraints := InternalGetValueByPath(fromObject, []string{"liveConnectConstraints"})
+	if fromLiveConnectConstraints != nil {
+		fromLiveConnectConstraints, err = liveConnectConstraintsToMldev(ac, fromLiveConnectConstraints.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"config"}, fromConfig)
+		InternalSetValueByPath(parentObject, []string{"bidiGenerateContentSetup"}, fromLiveConnectConstraints)
+	}
+
+	fromLockAdditionalFields := InternalGetValueByPath(fromObject, []string{"lockAdditionalFields"})
+	if fromLockAdditionalFields != nil {
+		InternalSetValueByPath(parentObject, []string{"fieldMask"}, fromLockAdditionalFields)
 	}
 
 	return toObject, nil
 }
 
-func createAuthTokenConfigToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func createAuthTokenParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromExpireTime := getValueByPath(fromObject, []string{"expireTime"})
-	if fromExpireTime != nil {
-		setValueByPath(parentObject, []string{"expireTime"}, fromExpireTime)
-	}
-
-	fromNewSessionExpireTime := getValueByPath(fromObject, []string{"newSessionExpireTime"})
-	if fromNewSessionExpireTime != nil {
-		setValueByPath(parentObject, []string{"newSessionExpireTime"}, fromNewSessionExpireTime)
-	}
-
-	fromUses := getValueByPath(fromObject, []string{"uses"})
-	if fromUses != nil {
-		setValueByPath(parentObject, []string{"uses"}, fromUses)
-	}
-
-	fromLiveConnectConstraints := getValueByPath(fromObject, []string{"liveConnectConstraints"})
-	if fromLiveConnectConstraints != nil {
-		fromLiveConnectConstraints, err = liveConnectConstraintsToMldev(ac, fromLiveConnectConstraints.(map[string]any), toObject)
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		fromConfig, err = createAuthTokenConfigToMldev(ac, fromConfig.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"bidiGenerateContentSetup"}, fromLiveConnectConstraints)
+		InternalSetValueByPath(toObject, []string{"config"}, fromConfig)
 	}
 
-	fromLockAdditionalFields := getValueByPath(fromObject, []string{"lockAdditionalFields"})
-	if fromLockAdditionalFields != nil {
-		setValueByPath(parentObject, []string{"fieldMask"}, fromLockAdditionalFields)
+	return toObject, nil
+}
+
+func createAuthTokenParametersToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+	if InternalGetValueByPath(fromObject, []string{"config"}) != nil {
+		return nil, fmt.Errorf("config parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	return toObject, nil
+}
+
+func liveConnectConstraintsToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"setup", "model"}, fromModel)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		fromConfig, err = liveConnectConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"config"}, fromConfig)
 	}
 
 	return toObject, nil

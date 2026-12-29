@@ -1,4 +1,4 @@
-// Copyright 2025 Google LLC
+// Copyright 2026 Google LLC
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -20,840 +20,949 @@ import (
 	"context"
 	"fmt"
 	"iter"
+	"log"
 	"net/http"
 	"reflect"
+	"sync"
 )
 
-func inlinedRequestToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func batchJobDestinationFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"request", "model"}, fromModel)
-	}
-
-	fromContents := getValueByPath(fromObject, []string{"contents"})
-	if fromContents != nil {
-		fromContents, err = tContents(fromContents)
-		if err != nil {
-			return nil, err
-		}
-
-		fromContents, err = applyConverterToSlice(fromContents.([]any), contentToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"request", "contents"}, fromContents)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = generateContentConfigToMldev(ac, fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"request", "generationConfig"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func batchJobSourceToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-	if getValueByPath(fromObject, []string{"format"}) != nil {
-		return nil, fmt.Errorf("format parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"gcsUri"}) != nil {
-		return nil, fmt.Errorf("gcsUri parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"bigqueryUri"}) != nil {
-		return nil, fmt.Errorf("bigqueryUri parameter is not supported in Gemini API")
-	}
-
-	fromFileName := getValueByPath(fromObject, []string{"fileName"})
+	fromFileName := InternalGetValueByPath(fromObject, []string{"responsesFile"})
 	if fromFileName != nil {
-		setValueByPath(toObject, []string{"fileName"}, fromFileName)
+		InternalSetValueByPath(toObject, []string{"fileName"}, fromFileName)
 	}
 
-	fromInlinedRequests := getValueByPath(fromObject, []string{"inlinedRequests"})
-	if fromInlinedRequests != nil {
-		fromInlinedRequests, err = applyConverterToSliceWithClient(ac, fromInlinedRequests.([]any), inlinedRequestToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"requests", "requests"}, fromInlinedRequests)
-	}
-
-	return toObject, nil
-}
-
-func createBatchJobConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(parentObject, []string{"batch", "displayName"}, fromDisplayName)
-	}
-
-	if getValueByPath(fromObject, []string{"dest"}) != nil {
-		return nil, fmt.Errorf("dest parameter is not supported in Gemini API")
-	}
-
-	return toObject, nil
-}
-
-func createBatchJobParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromSrc := getValueByPath(fromObject, []string{"src"})
-	if fromSrc != nil {
-		fromSrc, err = tBatchJobSource(fromSrc)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSrc, err = batchJobSourceToMldev(ac, fromSrc.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"batch", "inputConfig"}, fromSrc)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = createBatchJobConfigToMldev(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func getBatchJobParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		fromName, err = tBatchJobName(ac, fromName)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromName)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func cancelBatchJobParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		fromName, err = tBatchJobName(ac, fromName)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromName)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func listBatchJobsConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPageSize := getValueByPath(fromObject, []string{"pageSize"})
-	if fromPageSize != nil {
-		setValueByPath(parentObject, []string{"_query", "pageSize"}, fromPageSize)
-	}
-
-	fromPageToken := getValueByPath(fromObject, []string{"pageToken"})
-	if fromPageToken != nil {
-		setValueByPath(parentObject, []string{"_query", "pageToken"}, fromPageToken)
-	}
-
-	if getValueByPath(fromObject, []string{"filter"}) != nil {
-		return nil, fmt.Errorf("filter parameter is not supported in Gemini API")
-	}
-
-	return toObject, nil
-}
-
-func listBatchJobsParametersToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = listBatchJobsConfigToMldev(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func deleteBatchJobParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		fromName, err = tBatchJobName(ac, fromName)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromName)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func batchJobSourceToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFormat := getValueByPath(fromObject, []string{"format"})
-	if fromFormat != nil {
-		setValueByPath(toObject, []string{"instancesFormat"}, fromFormat)
-	}
-
-	fromGcsUri := getValueByPath(fromObject, []string{"gcsUri"})
-	if fromGcsUri != nil {
-		setValueByPath(toObject, []string{"gcsSource", "uris"}, fromGcsUri)
-	}
-
-	fromBigqueryUri := getValueByPath(fromObject, []string{"bigqueryUri"})
-	if fromBigqueryUri != nil {
-		setValueByPath(toObject, []string{"bigquerySource", "inputUri"}, fromBigqueryUri)
-	}
-
-	if getValueByPath(fromObject, []string{"fileName"}) != nil {
-		return nil, fmt.Errorf("fileName parameter is not supported in Vertex AI")
-	}
-
-	if getValueByPath(fromObject, []string{"inlinedRequests"}) != nil {
-		return nil, fmt.Errorf("inlinedRequests parameter is not supported in Vertex AI")
-	}
-
-	return toObject, nil
-}
-
-func batchJobDestinationToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFormat := getValueByPath(fromObject, []string{"format"})
-	if fromFormat != nil {
-		setValueByPath(toObject, []string{"predictionsFormat"}, fromFormat)
-	}
-
-	fromGcsUri := getValueByPath(fromObject, []string{"gcsUri"})
-	if fromGcsUri != nil {
-		setValueByPath(toObject, []string{"gcsDestination", "outputUriPrefix"}, fromGcsUri)
-	}
-
-	fromBigqueryUri := getValueByPath(fromObject, []string{"bigqueryUri"})
-	if fromBigqueryUri != nil {
-		setValueByPath(toObject, []string{"bigqueryDestination", "outputUri"}, fromBigqueryUri)
-	}
-
-	if getValueByPath(fromObject, []string{"fileName"}) != nil {
-		return nil, fmt.Errorf("fileName parameter is not supported in Vertex AI")
-	}
-
-	if getValueByPath(fromObject, []string{"inlinedResponses"}) != nil {
-		return nil, fmt.Errorf("inlinedResponses parameter is not supported in Vertex AI")
-	}
-
-	return toObject, nil
-}
-
-func createBatchJobConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(parentObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromDest := getValueByPath(fromObject, []string{"dest"})
-	if fromDest != nil {
-		fromDest, err = tBatchJobDestination(fromDest)
-		if err != nil {
-			return nil, err
-		}
-
-		fromDest, err = batchJobDestinationToVertex(fromDest.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"outputConfig"}, fromDest)
-	}
-
-	return toObject, nil
-}
-
-func createBatchJobParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"model"}, fromModel)
-	}
-
-	fromSrc := getValueByPath(fromObject, []string{"src"})
-	if fromSrc != nil {
-		fromSrc, err = tBatchJobSource(fromSrc)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSrc, err = batchJobSourceToVertex(fromSrc.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inputConfig"}, fromSrc)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = createBatchJobConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func getBatchJobParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		fromName, err = tBatchJobName(ac, fromName)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromName)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func cancelBatchJobParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		fromName, err = tBatchJobName(ac, fromName)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromName)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func listBatchJobsConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPageSize := getValueByPath(fromObject, []string{"pageSize"})
-	if fromPageSize != nil {
-		setValueByPath(parentObject, []string{"_query", "pageSize"}, fromPageSize)
-	}
-
-	fromPageToken := getValueByPath(fromObject, []string{"pageToken"})
-	if fromPageToken != nil {
-		setValueByPath(parentObject, []string{"_query", "pageToken"}, fromPageToken)
-	}
-
-	fromFilter := getValueByPath(fromObject, []string{"filter"})
-	if fromFilter != nil {
-		setValueByPath(parentObject, []string{"_query", "filter"}, fromFilter)
-	}
-
-	return toObject, nil
-}
-
-func listBatchJobsParametersToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = listBatchJobsConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func deleteBatchJobParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		fromName, err = tBatchJobName(ac, fromName)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromName)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func jobErrorFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDetails := getValueByPath(fromObject, []string{"details"})
-	if fromDetails != nil {
-		setValueByPath(toObject, []string{"details"}, fromDetails)
-	}
-
-	fromCode := getValueByPath(fromObject, []string{"code"})
-	if fromCode != nil {
-		setValueByPath(toObject, []string{"code"}, fromCode)
-	}
-
-	fromMessage := getValueByPath(fromObject, []string{"message"})
-	if fromMessage != nil {
-		setValueByPath(toObject, []string{"message"}, fromMessage)
-	}
-
-	return toObject, nil
-}
-
-func inlinedResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromResponse := getValueByPath(fromObject, []string{"response"})
-	if fromResponse != nil {
-		fromResponse, err = generateContentResponseFromMldev(fromResponse.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"response"}, fromResponse)
-	}
-
-	fromError := getValueByPath(fromObject, []string{"error"})
-	if fromError != nil {
-		fromError, err = jobErrorFromMldev(fromError.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"error"}, fromError)
-	}
-
-	return toObject, nil
-}
-
-func batchJobDestinationFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFileName := getValueByPath(fromObject, []string{"responsesFile"})
-	if fromFileName != nil {
-		setValueByPath(toObject, []string{"fileName"}, fromFileName)
-	}
-
-	fromInlinedResponses := getValueByPath(fromObject, []string{"inlinedResponses", "inlinedResponses"})
+	fromInlinedResponses := InternalGetValueByPath(fromObject, []string{"inlinedResponses", "inlinedResponses"})
 	if fromInlinedResponses != nil {
-		fromInlinedResponses, err = applyConverterToSlice(fromInlinedResponses.([]any), inlinedResponseFromMldev)
+		fromInlinedResponses, err = InternalApplyConverterToSliceWithRoot(fromInlinedResponses.([]any), inlinedResponseFromMldev, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"inlinedResponses"}, fromInlinedResponses)
+		InternalSetValueByPath(toObject, []string{"inlinedResponses"}, fromInlinedResponses)
+	}
+
+	fromInlinedEmbedContentResponses := InternalGetValueByPath(fromObject, []string{"inlinedEmbedContentResponses", "inlinedResponses"})
+	if fromInlinedEmbedContentResponses != nil {
+		InternalSetValueByPath(toObject, []string{"inlinedEmbedContentResponses"}, fromInlinedEmbedContentResponses)
 	}
 
 	return toObject, nil
 }
 
-func batchJobFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func batchJobDestinationFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
+	fromFormat := InternalGetValueByPath(fromObject, []string{"predictionsFormat"})
+	if fromFormat != nil {
+		InternalSetValueByPath(toObject, []string{"format"}, fromFormat)
 	}
 
-	fromDisplayName := getValueByPath(fromObject, []string{"metadata", "displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(toObject, []string{"displayName"}, fromDisplayName)
+	fromGcsUri := InternalGetValueByPath(fromObject, []string{"gcsDestination", "outputUriPrefix"})
+	if fromGcsUri != nil {
+		InternalSetValueByPath(toObject, []string{"gcsUri"}, fromGcsUri)
 	}
 
-	fromState := getValueByPath(fromObject, []string{"metadata", "state"})
-	if fromState != nil {
-		fromState, err = tJobState(fromState)
+	fromBigqueryUri := InternalGetValueByPath(fromObject, []string{"bigqueryDestination", "outputUri"})
+	if fromBigqueryUri != nil {
+		InternalSetValueByPath(toObject, []string{"bigqueryUri"}, fromBigqueryUri)
+	}
+
+	fromVertexDataset := InternalGetValueByPath(fromObject, []string{"vertexMultimodalDatasetDestination"})
+	if fromVertexDataset != nil {
+		fromVertexDataset, err = vertexMultimodalDatasetDestinationFromVertex(fromVertexDataset.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"state"}, fromState)
+		InternalSetValueByPath(toObject, []string{"vertexDataset"}, fromVertexDataset)
 	}
 
-	fromCreateTime := getValueByPath(fromObject, []string{"metadata", "createTime"})
+	return toObject, nil
+}
+
+func batchJobDestinationToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromFormat := InternalGetValueByPath(fromObject, []string{"format"})
+	if fromFormat != nil {
+		InternalSetValueByPath(toObject, []string{"predictionsFormat"}, fromFormat)
+	}
+
+	fromGcsUri := InternalGetValueByPath(fromObject, []string{"gcsUri"})
+	if fromGcsUri != nil {
+		InternalSetValueByPath(toObject, []string{"gcsDestination", "outputUriPrefix"}, fromGcsUri)
+	}
+
+	fromBigqueryUri := InternalGetValueByPath(fromObject, []string{"bigqueryUri"})
+	if fromBigqueryUri != nil {
+		InternalSetValueByPath(toObject, []string{"bigqueryDestination", "outputUri"}, fromBigqueryUri)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"fileName"}) != nil {
+		return nil, fmt.Errorf("fileName parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"inlinedResponses"}) != nil {
+		return nil, fmt.Errorf("inlinedResponses parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"inlinedEmbedContentResponses"}) != nil {
+		return nil, fmt.Errorf("inlinedEmbedContentResponses parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	fromVertexDataset := InternalGetValueByPath(fromObject, []string{"vertexDataset"})
+	if fromVertexDataset != nil {
+		fromVertexDataset, err = vertexMultimodalDatasetDestinationToVertex(fromVertexDataset.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"vertexMultimodalDatasetDestination"}, fromVertexDataset)
+	}
+
+	return toObject, nil
+}
+
+func batchJobFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
+	}
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"metadata", "displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(toObject, []string{"displayName"}, fromDisplayName)
+	}
+
+	fromState := InternalGetValueByPath(fromObject, []string{"metadata", "state"})
+	if fromState != nil {
+		fromState, err = InternalTJobState(fromState)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"state"}, fromState)
+	}
+
+	fromCreateTime := InternalGetValueByPath(fromObject, []string{"metadata", "createTime"})
 	if fromCreateTime != nil {
-		setValueByPath(toObject, []string{"createTime"}, fromCreateTime)
+		InternalSetValueByPath(toObject, []string{"createTime"}, fromCreateTime)
 	}
 
-	fromEndTime := getValueByPath(fromObject, []string{"metadata", "endTime"})
+	fromEndTime := InternalGetValueByPath(fromObject, []string{"metadata", "endTime"})
 	if fromEndTime != nil {
-		setValueByPath(toObject, []string{"endTime"}, fromEndTime)
+		InternalSetValueByPath(toObject, []string{"endTime"}, fromEndTime)
 	}
 
-	fromUpdateTime := getValueByPath(fromObject, []string{"metadata", "updateTime"})
+	fromUpdateTime := InternalGetValueByPath(fromObject, []string{"metadata", "updateTime"})
 	if fromUpdateTime != nil {
-		setValueByPath(toObject, []string{"updateTime"}, fromUpdateTime)
+		InternalSetValueByPath(toObject, []string{"updateTime"}, fromUpdateTime)
 	}
 
-	fromModel := getValueByPath(fromObject, []string{"metadata", "model"})
+	fromModel := InternalGetValueByPath(fromObject, []string{"metadata", "model"})
 	if fromModel != nil {
-		setValueByPath(toObject, []string{"model"}, fromModel)
+		InternalSetValueByPath(toObject, []string{"model"}, fromModel)
 	}
 
-	fromDest := getValueByPath(fromObject, []string{"metadata", "output"})
+	fromDest := InternalGetValueByPath(fromObject, []string{"metadata", "output"})
 	if fromDest != nil {
-		fromDest, err = batchJobDestinationFromMldev(fromDest.(map[string]any), toObject)
+		fromDest, err = InternalTRecvBatchJobDestination(fromDest)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"dest"}, fromDest)
+		fromDest, err = batchJobDestinationFromMldev(fromDest.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"dest"}, fromDest)
 	}
 
 	return toObject, nil
 }
 
-func listBatchJobsResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func batchJobFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromNextPageToken := getValueByPath(fromObject, []string{"nextPageToken"})
-	if fromNextPageToken != nil {
-		setValueByPath(toObject, []string{"nextPageToken"}, fromNextPageToken)
-	}
-
-	fromBatchJobs := getValueByPath(fromObject, []string{"operations"})
-	if fromBatchJobs != nil {
-		fromBatchJobs, err = applyConverterToSlice(fromBatchJobs.([]any), batchJobFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"batchJobs"}, fromBatchJobs)
-	}
-
-	return toObject, nil
-}
-
-func deleteResourceJobFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromName := getValueByPath(fromObject, []string{"name"})
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
 	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
 	}
 
-	fromDone := getValueByPath(fromObject, []string{"done"})
-	if fromDone != nil {
-		setValueByPath(toObject, []string{"done"}, fromDone)
-	}
-
-	fromError := getValueByPath(fromObject, []string{"error"})
-	if fromError != nil {
-		fromError, err = jobErrorFromMldev(fromError.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"error"}, fromError)
-	}
-
-	return toObject, nil
-}
-
-func jobErrorFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDetails := getValueByPath(fromObject, []string{"details"})
-	if fromDetails != nil {
-		setValueByPath(toObject, []string{"details"}, fromDetails)
-	}
-
-	fromCode := getValueByPath(fromObject, []string{"code"})
-	if fromCode != nil {
-		setValueByPath(toObject, []string{"code"}, fromCode)
-	}
-
-	fromMessage := getValueByPath(fromObject, []string{"message"})
-	if fromMessage != nil {
-		setValueByPath(toObject, []string{"message"}, fromMessage)
-	}
-
-	return toObject, nil
-}
-
-func batchJobSourceFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFormat := getValueByPath(fromObject, []string{"instancesFormat"})
-	if fromFormat != nil {
-		setValueByPath(toObject, []string{"format"}, fromFormat)
-	}
-
-	fromGcsUri := getValueByPath(fromObject, []string{"gcsSource", "uris"})
-	if fromGcsUri != nil {
-		setValueByPath(toObject, []string{"gcsUri"}, fromGcsUri)
-	}
-
-	fromBigqueryUri := getValueByPath(fromObject, []string{"bigquerySource", "inputUri"})
-	if fromBigqueryUri != nil {
-		setValueByPath(toObject, []string{"bigqueryUri"}, fromBigqueryUri)
-	}
-
-	return toObject, nil
-}
-
-func batchJobDestinationFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFormat := getValueByPath(fromObject, []string{"predictionsFormat"})
-	if fromFormat != nil {
-		setValueByPath(toObject, []string{"format"}, fromFormat)
-	}
-
-	fromGcsUri := getValueByPath(fromObject, []string{"gcsDestination", "outputUriPrefix"})
-	if fromGcsUri != nil {
-		setValueByPath(toObject, []string{"gcsUri"}, fromGcsUri)
-	}
-
-	fromBigqueryUri := getValueByPath(fromObject, []string{"bigqueryDestination", "outputUri"})
-	if fromBigqueryUri != nil {
-		setValueByPath(toObject, []string{"bigqueryUri"}, fromBigqueryUri)
-	}
-
-	return toObject, nil
-}
-
-func batchJobFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
 	if fromDisplayName != nil {
-		setValueByPath(toObject, []string{"displayName"}, fromDisplayName)
+		InternalSetValueByPath(toObject, []string{"displayName"}, fromDisplayName)
 	}
 
-	fromState := getValueByPath(fromObject, []string{"state"})
+	fromState := InternalGetValueByPath(fromObject, []string{"state"})
 	if fromState != nil {
-		fromState, err = tJobState(fromState)
+		fromState, err = InternalTJobState(fromState)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"state"}, fromState)
+		InternalSetValueByPath(toObject, []string{"state"}, fromState)
 	}
 
-	fromError := getValueByPath(fromObject, []string{"error"})
+	fromError := InternalGetValueByPath(fromObject, []string{"error"})
 	if fromError != nil {
-		fromError, err = jobErrorFromVertex(fromError.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"error"}, fromError)
+		InternalSetValueByPath(toObject, []string{"error"}, fromError)
 	}
 
-	fromCreateTime := getValueByPath(fromObject, []string{"createTime"})
+	fromCreateTime := InternalGetValueByPath(fromObject, []string{"createTime"})
 	if fromCreateTime != nil {
-		setValueByPath(toObject, []string{"createTime"}, fromCreateTime)
+		InternalSetValueByPath(toObject, []string{"createTime"}, fromCreateTime)
 	}
 
-	fromStartTime := getValueByPath(fromObject, []string{"startTime"})
+	fromStartTime := InternalGetValueByPath(fromObject, []string{"startTime"})
 	if fromStartTime != nil {
-		setValueByPath(toObject, []string{"startTime"}, fromStartTime)
+		InternalSetValueByPath(toObject, []string{"startTime"}, fromStartTime)
 	}
 
-	fromEndTime := getValueByPath(fromObject, []string{"endTime"})
+	fromEndTime := InternalGetValueByPath(fromObject, []string{"endTime"})
 	if fromEndTime != nil {
-		setValueByPath(toObject, []string{"endTime"}, fromEndTime)
+		InternalSetValueByPath(toObject, []string{"endTime"}, fromEndTime)
 	}
 
-	fromUpdateTime := getValueByPath(fromObject, []string{"updateTime"})
+	fromUpdateTime := InternalGetValueByPath(fromObject, []string{"updateTime"})
 	if fromUpdateTime != nil {
-		setValueByPath(toObject, []string{"updateTime"}, fromUpdateTime)
+		InternalSetValueByPath(toObject, []string{"updateTime"}, fromUpdateTime)
 	}
 
-	fromModel := getValueByPath(fromObject, []string{"model"})
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
 	if fromModel != nil {
-		setValueByPath(toObject, []string{"model"}, fromModel)
+		InternalSetValueByPath(toObject, []string{"model"}, fromModel)
 	}
 
-	fromSrc := getValueByPath(fromObject, []string{"inputConfig"})
+	fromSrc := InternalGetValueByPath(fromObject, []string{"inputConfig"})
 	if fromSrc != nil {
-		fromSrc, err = batchJobSourceFromVertex(fromSrc.(map[string]any), toObject)
+		fromSrc, err = batchJobSourceFromVertex(fromSrc.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"src"}, fromSrc)
+		InternalSetValueByPath(toObject, []string{"src"}, fromSrc)
 	}
 
-	fromDest := getValueByPath(fromObject, []string{"outputConfig"})
+	fromDest := InternalGetValueByPath(fromObject, []string{"outputConfig"})
 	if fromDest != nil {
-		fromDest, err = batchJobDestinationFromVertex(fromDest.(map[string]any), toObject)
+		fromDest, err = InternalTRecvBatchJobDestination(fromDest)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"dest"}, fromDest)
+		fromDest, err = batchJobDestinationFromVertex(fromDest.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"dest"}, fromDest)
+	}
+
+	fromCompletionStats := InternalGetValueByPath(fromObject, []string{"completionStats"})
+	if fromCompletionStats != nil {
+		InternalSetValueByPath(toObject, []string{"completionStats"}, fromCompletionStats)
+	}
+
+	fromOutputInfo := InternalGetValueByPath(fromObject, []string{"outputInfo"})
+	if fromOutputInfo != nil {
+		InternalSetValueByPath(toObject, []string{"outputInfo"}, fromOutputInfo)
 	}
 
 	return toObject, nil
 }
 
-func listBatchJobsResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func batchJobSourceFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	fromFormat := InternalGetValueByPath(fromObject, []string{"instancesFormat"})
+	if fromFormat != nil {
+		InternalSetValueByPath(toObject, []string{"format"}, fromFormat)
 	}
 
-	fromNextPageToken := getValueByPath(fromObject, []string{"nextPageToken"})
-	if fromNextPageToken != nil {
-		setValueByPath(toObject, []string{"nextPageToken"}, fromNextPageToken)
+	fromGcsUri := InternalGetValueByPath(fromObject, []string{"gcsSource", "uris"})
+	if fromGcsUri != nil {
+		InternalSetValueByPath(toObject, []string{"gcsUri"}, fromGcsUri)
 	}
 
-	fromBatchJobs := getValueByPath(fromObject, []string{"batchPredictionJobs"})
-	if fromBatchJobs != nil {
-		fromBatchJobs, err = applyConverterToSlice(fromBatchJobs.([]any), batchJobFromVertex)
-		if err != nil {
-			return nil, err
-		}
+	fromBigqueryUri := InternalGetValueByPath(fromObject, []string{"bigquerySource", "inputUri"})
+	if fromBigqueryUri != nil {
+		InternalSetValueByPath(toObject, []string{"bigqueryUri"}, fromBigqueryUri)
+	}
 
-		setValueByPath(toObject, []string{"batchJobs"}, fromBatchJobs)
+	fromVertexDatasetName := InternalGetValueByPath(fromObject, []string{"vertexMultimodalDatasetSource", "datasetName"})
+	if fromVertexDatasetName != nil {
+		InternalSetValueByPath(toObject, []string{"vertexDatasetName"}, fromVertexDatasetName)
 	}
 
 	return toObject, nil
 }
 
-func deleteResourceJobFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func batchJobSourceToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	if InternalGetValueByPath(fromObject, []string{"format"}) != nil {
+		return nil, fmt.Errorf("format parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
-	fromName := getValueByPath(fromObject, []string{"name"})
+	if InternalGetValueByPath(fromObject, []string{"gcsUri"}) != nil {
+		return nil, fmt.Errorf("gcsUri parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"bigqueryUri"}) != nil {
+		return nil, fmt.Errorf("bigqueryUri parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromFileName := InternalGetValueByPath(fromObject, []string{"fileName"})
+	if fromFileName != nil {
+		InternalSetValueByPath(toObject, []string{"fileName"}, fromFileName)
+	}
+
+	fromInlinedRequests := InternalGetValueByPath(fromObject, []string{"inlinedRequests"})
+	if fromInlinedRequests != nil {
+		fromInlinedRequests, err = applyConverterToSliceWithClientWithRoot(ac, fromInlinedRequests.([]any), inlinedRequestToMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"requests", "requests"}, fromInlinedRequests)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"vertexDatasetName"}) != nil {
+		return nil, fmt.Errorf("vertexDatasetName parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	return toObject, nil
+}
+
+func batchJobSourceToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromFormat := InternalGetValueByPath(fromObject, []string{"format"})
+	if fromFormat != nil {
+		InternalSetValueByPath(toObject, []string{"instancesFormat"}, fromFormat)
+	}
+
+	fromGcsUri := InternalGetValueByPath(fromObject, []string{"gcsUri"})
+	if fromGcsUri != nil {
+		InternalSetValueByPath(toObject, []string{"gcsSource", "uris"}, fromGcsUri)
+	}
+
+	fromBigqueryUri := InternalGetValueByPath(fromObject, []string{"bigqueryUri"})
+	if fromBigqueryUri != nil {
+		InternalSetValueByPath(toObject, []string{"bigquerySource", "inputUri"}, fromBigqueryUri)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"fileName"}) != nil {
+		return nil, fmt.Errorf("fileName parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"inlinedRequests"}) != nil {
+		return nil, fmt.Errorf("inlinedRequests parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	fromVertexDatasetName := InternalGetValueByPath(fromObject, []string{"vertexDatasetName"})
+	if fromVertexDatasetName != nil {
+		InternalSetValueByPath(toObject, []string{"vertexMultimodalDatasetSource", "datasetName"}, fromVertexDatasetName)
+	}
+
+	return toObject, nil
+}
+
+func cancelBatchJobParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
 	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromDone := getValueByPath(fromObject, []string{"done"})
-	if fromDone != nil {
-		setValueByPath(toObject, []string{"done"}, fromDone)
-	}
-
-	fromError := getValueByPath(fromObject, []string{"error"})
-	if fromError != nil {
-		fromError, err = jobErrorFromVertex(fromError.(map[string]any), toObject)
+		fromName, err = InternalTBatchJobName(ac, fromName)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"error"}, fromError)
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromName)
+	}
+
+	return toObject, nil
+}
+
+func cancelBatchJobParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		fromName, err = InternalTBatchJobName(ac, fromName)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromName)
+	}
+
+	return toObject, nil
+}
+
+func createBatchJobConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(parentObject, []string{"batch", "displayName"}, fromDisplayName)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"dest"}) != nil {
+		return nil, fmt.Errorf("dest parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromWebhookConfig := InternalGetValueByPath(fromObject, []string{"webhookConfig"})
+	if fromWebhookConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"batch", "webhookConfig"}, fromWebhookConfig)
+	}
+
+	return toObject, nil
+}
+
+func createBatchJobConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(parentObject, []string{"displayName"}, fromDisplayName)
+	}
+
+	fromDest := InternalGetValueByPath(fromObject, []string{"dest"})
+	if fromDest != nil {
+		fromDest, err = InternalTBatchJobDestination(fromDest)
+		if err != nil {
+			return nil, err
+		}
+
+		fromDest, err = batchJobDestinationToVertex(fromDest.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"outputConfig"}, fromDest)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"webhookConfig"}) != nil {
+		return nil, fmt.Errorf("webhookConfig parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	return toObject, nil
+}
+
+func createBatchJobParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromSrc := InternalGetValueByPath(fromObject, []string{"src"})
+	if fromSrc != nil {
+		fromSrc, err = InternalTBatchJobSource(fromSrc)
+		if err != nil {
+			return nil, err
+		}
+
+		fromSrc, err = batchJobSourceToMldev(ac, fromSrc.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"batch", "inputConfig"}, fromSrc)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = createBatchJobConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func createBatchJobParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"model"}, fromModel)
+	}
+
+	fromSrc := InternalGetValueByPath(fromObject, []string{"src"})
+	if fromSrc != nil {
+		fromSrc, err = InternalTBatchJobSource(fromSrc)
+		if err != nil {
+			return nil, err
+		}
+
+		fromSrc, err = batchJobSourceToVertex(fromSrc.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"inputConfig"}, fromSrc)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = createBatchJobConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func createEmbeddingsBatchJobConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(parentObject, []string{"batch", "displayName"}, fromDisplayName)
+	}
+
+	return toObject, nil
+}
+
+func createEmbeddingsBatchJobParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromSrc := InternalGetValueByPath(fromObject, []string{"src"})
+	if fromSrc != nil {
+		fromSrc, err = embeddingsBatchJobSourceToMldev(ac, fromSrc.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"batch", "inputConfig"}, fromSrc)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = createEmbeddingsBatchJobConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func deleteBatchJobParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		fromName, err = InternalTBatchJobName(ac, fromName)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromName)
+	}
+
+	return toObject, nil
+}
+
+func deleteBatchJobParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		fromName, err = InternalTBatchJobName(ac, fromName)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromName)
+	}
+
+	return toObject, nil
+}
+
+func deleteResourceJobFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
+	}
+
+	fromDone := InternalGetValueByPath(fromObject, []string{"done"})
+	if fromDone != nil {
+		InternalSetValueByPath(toObject, []string{"done"}, fromDone)
+	}
+
+	fromError := InternalGetValueByPath(fromObject, []string{"error"})
+	if fromError != nil {
+		InternalSetValueByPath(toObject, []string{"error"}, fromError)
+	}
+
+	return toObject, nil
+}
+
+func deleteResourceJobFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
+	}
+
+	fromDone := InternalGetValueByPath(fromObject, []string{"done"})
+	if fromDone != nil {
+		InternalSetValueByPath(toObject, []string{"done"}, fromDone)
+	}
+
+	fromError := InternalGetValueByPath(fromObject, []string{"error"})
+	if fromError != nil {
+		InternalSetValueByPath(toObject, []string{"error"}, fromError)
+	}
+
+	return toObject, nil
+}
+
+func embedContentBatchToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
+	if fromContents != nil {
+		fromContents, err = InternalTContentsForEmbed(ac, fromContents)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"requests[]", "request", "content"}, fromContents)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		fromConfig, err = embedContentConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_self"}, fromConfig)
+		moveValueByPath(toObject, map[string]string{"requests[].*": "requests[].request.*"})
+	}
+
+	return toObject, nil
+}
+
+func embeddingsBatchJobSourceToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromFileName := InternalGetValueByPath(fromObject, []string{"fileName"})
+	if fromFileName != nil {
+		InternalSetValueByPath(toObject, []string{"file_name"}, fromFileName)
+	}
+
+	fromInlinedRequests := InternalGetValueByPath(fromObject, []string{"inlinedRequests"})
+	if fromInlinedRequests != nil {
+		fromInlinedRequests, err = embedContentBatchToMldev(ac, fromInlinedRequests.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"requests"}, fromInlinedRequests)
+	}
+
+	return toObject, nil
+}
+
+func getBatchJobParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		fromName, err = InternalTBatchJobName(ac, fromName)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromName)
+	}
+
+	return toObject, nil
+}
+
+func getBatchJobParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		fromName, err = InternalTBatchJobName(ac, fromName)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromName)
+	}
+
+	return toObject, nil
+}
+
+func inlinedRequestToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"request", "model"}, fromModel)
+	}
+
+	fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
+	if fromContents != nil {
+		fromContents, err = InternalTContents(fromContents)
+		if err != nil {
+			return nil, err
+		}
+
+		fromContents, err = InternalApplyConverterToSliceWithRoot(fromContents.([]any), contentToMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"request", "contents"}, fromContents)
+	}
+
+	fromMetadata := InternalGetValueByPath(fromObject, []string{"metadata"})
+	if fromMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"metadata"}, fromMetadata)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		fromConfig, err = generateContentConfigToMldev(ac, fromConfig.(map[string]any), getValueByPathOrDefault(toObject, []string{"request"}, map[string]any{}).(map[string]any), rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"request", "generationConfig"}, fromConfig)
+	}
+
+	return toObject, nil
+}
+
+func inlinedResponseFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromResponse := InternalGetValueByPath(fromObject, []string{"response"})
+	if fromResponse != nil {
+		fromResponse, err = generateContentResponseFromMldev(fromResponse.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"response"}, fromResponse)
+	}
+
+	fromMetadata := InternalGetValueByPath(fromObject, []string{"metadata"})
+	if fromMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"metadata"}, fromMetadata)
+	}
+
+	fromError := InternalGetValueByPath(fromObject, []string{"error"})
+	if fromError != nil {
+		InternalSetValueByPath(toObject, []string{"error"}, fromError)
+	}
+
+	return toObject, nil
+}
+
+func listBatchJobsConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromPageSize := InternalGetValueByPath(fromObject, []string{"pageSize"})
+	if fromPageSize != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "pageSize"}, fromPageSize)
+	}
+
+	fromPageToken := InternalGetValueByPath(fromObject, []string{"pageToken"})
+	if fromPageToken != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "pageToken"}, fromPageToken)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"filter"}) != nil {
+		return nil, fmt.Errorf("filter parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	return toObject, nil
+}
+
+func listBatchJobsConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromPageSize := InternalGetValueByPath(fromObject, []string{"pageSize"})
+	if fromPageSize != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "pageSize"}, fromPageSize)
+	}
+
+	fromPageToken := InternalGetValueByPath(fromObject, []string{"pageToken"})
+	if fromPageToken != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "pageToken"}, fromPageToken)
+	}
+
+	fromFilter := InternalGetValueByPath(fromObject, []string{"filter"})
+	if fromFilter != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "filter"}, fromFilter)
+	}
+
+	return toObject, nil
+}
+
+func listBatchJobsParametersToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = listBatchJobsConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func listBatchJobsParametersToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = listBatchJobsConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func listBatchJobsResponseFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromNextPageToken := InternalGetValueByPath(fromObject, []string{"nextPageToken"})
+	if fromNextPageToken != nil {
+		InternalSetValueByPath(toObject, []string{"nextPageToken"}, fromNextPageToken)
+	}
+
+	fromBatchJobs := InternalGetValueByPath(fromObject, []string{"operations"})
+	if fromBatchJobs != nil {
+		fromBatchJobs, err = InternalApplyConverterToSliceWithRoot(fromBatchJobs.([]any), batchJobFromMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"batchJobs"}, fromBatchJobs)
+	}
+
+	return toObject, nil
+}
+
+func listBatchJobsResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromNextPageToken := InternalGetValueByPath(fromObject, []string{"nextPageToken"})
+	if fromNextPageToken != nil {
+		InternalSetValueByPath(toObject, []string{"nextPageToken"}, fromNextPageToken)
+	}
+
+	fromBatchJobs := InternalGetValueByPath(fromObject, []string{"batchPredictionJobs"})
+	if fromBatchJobs != nil {
+		fromBatchJobs, err = InternalApplyConverterToSliceWithRoot(fromBatchJobs.([]any), batchJobFromVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"batchJobs"}, fromBatchJobs)
+	}
+
+	return toObject, nil
+}
+
+func vertexMultimodalDatasetDestinationFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromBigqueryDestination := InternalGetValueByPath(fromObject, []string{"bigqueryDestination", "outputUri"})
+	if fromBigqueryDestination != nil {
+		InternalSetValueByPath(toObject, []string{"bigqueryDestination"}, fromBigqueryDestination)
+	}
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(toObject, []string{"displayName"}, fromDisplayName)
+	}
+
+	return toObject, nil
+}
+
+func vertexMultimodalDatasetDestinationToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromBigqueryDestination := InternalGetValueByPath(fromObject, []string{"bigqueryDestination"})
+	if fromBigqueryDestination != nil {
+		InternalSetValueByPath(toObject, []string{"bigqueryDestination", "outputUri"}, fromBigqueryDestination)
+	}
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(toObject, []string{"displayName"}, fromDisplayName)
 	}
 
 	return toObject, nil
@@ -863,14 +972,14 @@ func deleteResourceJobFromVertex(fromObject map[string]any, parentObject map[str
 // You don't need to initiate this struct. Create a client instance via NewClient, and
 // then access Batches through client.Batches field.
 type Batches struct {
-	apiClient *apiClient
+	apiClient *InternalAPIClient
 }
 
-func (m Batches) create(ctx context.Context, model string, src *BatchJobSource, config *CreateBatchJobConfig) (*BatchJob, error) {
+func (m Batches) create(ctx context.Context, model *string, src *BatchJobSource, config *CreateBatchJobConfig) (*BatchJob, error) {
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "src": src, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -883,9 +992,9 @@ func (m Batches) create(ctx context.Context, model string, src *BatchJobSource, 
 	}
 	var response = new(BatchJob)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = createBatchJobParametersToVertex
 		fromConverter = batchJobFromVertex
 	} else {
@@ -893,45 +1002,127 @@ func (m Batches) create(ctx context.Context, model string, src *BatchJobSource, 
 		fromConverter = batchJobFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("batchPredictionJobs", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("batchPredictionJobs", urlParams)
 	} else {
-		path, err = formatMap("{model}:batchGenerateContent", urlParams)
+		path, err = InternalFormatMap("{model}:batchGenerateContent", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
+	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
+	if err != nil {
+		return nil, err
+	}
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
+	if err != nil {
+		return nil, err
+	}
+	err = InternalMapToStruct(responseMap, response)
+	if err != nil {
+		return nil, err
+	}
 
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
+	if field, ok := reflect.TypeOf(response).Elem().FieldByName("SDKHTTPResponse"); ok {
+		{
+			if reflect.ValueOf(response).Elem().FieldByName("SDKHTTPResponse").IsValid() {
+				{
+					reflect.ValueOf(response).Elem().FieldByName("SDKHTTPResponse").Set(reflect.Zero(field.Type))
+				}
+			}
+		}
+	}
+
+	return response, nil
+}
+
+func (m Batches) createEmbeddings(ctx context.Context, model *string, src *EmbeddingsBatchJobSource, config *CreateEmbeddingsBatchJobConfig) (*BatchJob, error) {
+	parameterMap := make(map[string]any)
+
+	kwargs := map[string]any{"model": model, "src": src, "config": config}
+	InternalDeepMarshal(kwargs, &parameterMap)
+
+	var httpOptions *HTTPOptions
+	if config == nil || config.HTTPOptions == nil {
+		httpOptions = &HTTPOptions{}
+	} else {
+		httpOptions = config.HTTPOptions
+	}
+	if httpOptions.Headers == nil {
+		httpOptions.Headers = http.Header{}
+	}
+	var response = new(BatchJob)
+	var responseMap map[string]any
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+
+		return nil, fmt.Errorf("method CreateEmbeddings is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode. You can choose to use Gemini Developer client by setting ClientConfig.Backend to BackendGeminiAPI.")
+
+	} else {
+		toConverter = createEmbeddingsBatchJobParametersToMldev
+		fromConverter = batchJobFromMldev
+	}
+
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
+	if err != nil {
+		return nil, err
+	}
+
+	var path string
+	var urlParams map[string]any
+	if _, ok := body["_url"]; ok {
+		urlParams = body["_url"].(map[string]any)
+		delete(body, "_url")
+	}
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("None", urlParams)
+	} else {
+		path, err = InternalFormatMap("{model}:asyncBatchEmbedContent", urlParams)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
+	}
+	if _, ok := body["_query"]; ok {
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
+		if err != nil {
+			return nil, err
+		}
+		path += "?" + query
+		delete(body, "_query")
 	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -954,7 +1145,7 @@ func (m Batches) Get(ctx context.Context, name string, config *GetBatchJobConfig
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"name": name, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -967,9 +1158,9 @@ func (m Batches) Get(ctx context.Context, name string, config *GetBatchJobConfig
 	}
 	var response = new(BatchJob)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = getBatchJobParametersToVertex
 		fromConverter = batchJobFromVertex
 	} else {
@@ -977,45 +1168,44 @@ func (m Batches) Get(ctx context.Context, name string, config *GetBatchJobConfig
 		fromConverter = batchJobFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("batchPredictionJobs/{name}", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("batchPredictionJobs/{name}", urlParams)
 	} else {
-		path, err = formatMap("batches/{name}", urlParams)
+		path, err = InternalFormatMap("batches/{name}", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodGet, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -1038,7 +1228,7 @@ func (m Batches) Cancel(ctx context.Context, name string, config *CancelBatchJob
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"name": name, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -1049,8 +1239,8 @@ func (m Batches) Cancel(ctx context.Context, name string, config *CancelBatchJob
 	if httpOptions.Headers == nil {
 		httpOptions.Headers = http.Header{}
 	}
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = cancelBatchJobParametersToVertex
 
 	} else {
@@ -1058,40 +1248,38 @@ func (m Batches) Cancel(ctx context.Context, name string, config *CancelBatchJob
 
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("batchPredictionJobs/{name}:cancel", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("batchPredictionJobs/{name}:cancel", urlParams)
 	} else {
-		path, err = formatMap("batches/{name}:cancel", urlParams)
+		path, err = InternalFormatMap("batches/{name}:cancel", urlParams)
 	}
 	if err != nil {
 		return fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	_, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -1099,7 +1287,7 @@ func (m Batches) list(ctx context.Context, config *ListBatchJobsConfig) (*ListBa
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -1112,9 +1300,9 @@ func (m Batches) list(ctx context.Context, config *ListBatchJobsConfig) (*ListBa
 	}
 	var response = new(ListBatchJobsResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = listBatchJobsParametersToVertex
 		fromConverter = listBatchJobsResponseFromVertex
 	} else {
@@ -1122,45 +1310,44 @@ func (m Batches) list(ctx context.Context, config *ListBatchJobsConfig) (*ListBa
 		fromConverter = listBatchJobsResponseFromMldev
 	}
 
-	body, err := toConverter(parameterMap, nil)
+	body, err := toConverter(parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("batchPredictionJobs", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("batchPredictionJobs", urlParams)
 	} else {
-		path, err = formatMap("batches", urlParams)
+		path, err = InternalFormatMap("batches", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodGet, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -1173,7 +1360,7 @@ func (m Batches) Delete(ctx context.Context, name string, config *DeleteBatchJob
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"name": name, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -1186,9 +1373,9 @@ func (m Batches) Delete(ctx context.Context, name string, config *DeleteBatchJob
 	}
 	var response = new(DeleteResourceJob)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = deleteBatchJobParametersToVertex
 		fromConverter = deleteResourceJobFromVertex
 	} else {
@@ -1196,45 +1383,44 @@ func (m Batches) Delete(ctx context.Context, name string, config *DeleteBatchJob
 		fromConverter = deleteResourceJobFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("batchPredictionJobs/{name}", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("batchPredictionJobs/{name}", urlParams)
 	} else {
-		path, err = formatMap("batches/{name}", urlParams)
+		path, err = InternalFormatMap("batches/{name}", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodDelete, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -1242,71 +1428,92 @@ func (m Batches) Delete(ctx context.Context, name string, config *DeleteBatchJob
 	return response, nil
 }
 
-// Create a batch job.
-func (b Batches) Create(ctx context.Context, model string, src *BatchJobSource, config *CreateBatchJobConfig) (*BatchJob, error) {
-	if b.apiClient.clientConfig.Backend == BackendVertexAI {
-		if len(src.InlinedRequests) > 0 {
-			return nil, fmt.Errorf("InlinedRequests is not supported for Vertex AI backend.")
-		}
-		if src.FileName != "" {
-			return nil, fmt.Errorf("FileName is not supported for Vertex AI backend.")
-		}
-		if len(src.GCSURI) != 0 && src.BigqueryURI != "" {
-			return nil, fmt.Errorf("Only one of GCSURI ([]string) and BigqueryURI (string) can be set.")
-		}
-		if len(src.GCSURI) == 0 && src.BigqueryURI == "" {
-			return nil, fmt.Errorf("One of GCSURI ([]string) and BigqueryURI (string) must be set.")
-		}
-	} else {
-		if src.FileName != "" && len(src.InlinedRequests) > 0 {
-			return nil, fmt.Errorf("Only one of FileName and InlinedRequests can be set.")
-		}
-		if src.FileName == "" && len(src.InlinedRequests) == 0 {
-			return nil, fmt.Errorf("One of FileName and InlinedRequests must be set.")
-		}
-	}
-	return b.create(ctx, model, src, config)
-}
-
-// List retrieves a paginated list of batch jobs.
-func (b Batches) List(ctx context.Context, config *ListBatchJobsConfig) (Page[BatchJob], error) {
+// List retrieves a paginated list of batch_jobs resources.
+func (m Batches) List(ctx context.Context, config *ListBatchJobsConfig) (Page[BatchJob], error) {
 	listFunc := func(ctx context.Context, config map[string]any) ([]*BatchJob, string, *HTTPResponse, error) {
 		var c ListBatchJobsConfig
-		if err := mapToStruct(config, &c); err != nil {
+		if err := InternalMapToStruct(config, &c); err != nil {
 			return nil, "", nil, err
 		}
-		resp, err := b.list(ctx, &c)
+		resp, err := m.list(ctx, &c)
 		if err != nil {
 			return nil, "", nil, err
 		}
 		return resp.BatchJobs, resp.NextPageToken, resp.SDKHTTPResponse, nil
 	}
 	c := make(map[string]any)
-	deepMarshal(config, &c)
+	InternalDeepMarshal(config, &c)
 	return newPage(ctx, "batchJobs", c, listFunc)
 }
 
-// All retrieves all batch job resources.
+// All retrieves all batch_jobs resources.
 //
 // This method handles pagination internally, making multiple API calls as needed
-// to fetch all entries. It returns an iterator that yields each cached
-// content entry one by one. You do not need to manage pagination
+// to fetch all entries. It returns an iterator that yields each "batchJobs"
+// entry one by one. You do not need to manage pagination
 // tokens or make multiple calls to retrieve all data.
-func (b Batches) All(ctx context.Context) iter.Seq2[*BatchJob, error] {
+func (m Batches) All(ctx context.Context) iter.Seq2[*BatchJob, error] {
 	listFunc := func(ctx context.Context, config map[string]any) ([]*BatchJob, string, *HTTPResponse, error) {
 		var c ListBatchJobsConfig
-		if err := mapToStruct(config, &c); err != nil {
+		if err := InternalMapToStruct(config, &c); err != nil {
 			return nil, "", nil, err
 		}
-		resp, err := b.list(ctx, &c)
+		resp, err := m.list(ctx, &c)
 		if err != nil {
 			return nil, "", nil, err
 		}
 		return resp.BatchJobs, resp.NextPageToken, resp.SDKHTTPResponse, nil
 	}
-	p, err := newPage(ctx, "BatchJobs", map[string]any{}, listFunc)
+	p, err := newPage(ctx, "batchJobs", map[string]any{}, listFunc)
 	if err != nil {
 		return yieldErrorAndEndIterator[BatchJob](err)
 	}
 	return p.all(ctx)
+}
+
+// Create a batch job.
+func (b Batches) Create(ctx context.Context, model string, src *BatchJobSource, config *CreateBatchJobConfig) (*BatchJob, error) {
+	if b.apiClient.clientConfig.Backend == BackendVertexAI {
+		mldevSources := 0
+		if len(src.InlinedRequests) > 0 {
+			mldevSources++
+		}
+		if src.FileName != "" {
+			mldevSources++
+		}
+		vertexSources := 0
+		if len(src.GCSURI) > 0 {
+			vertexSources++
+		}
+		if src.BigqueryURI != "" {
+			vertexSources++
+		}
+		if src.VertexDatasetName != "" {
+			vertexSources++
+		}
+		if mldevSources > 0 || vertexSources != 1 {
+			return nil, fmt.Errorf("Exactly one of `gcs_uri` or `bigquery_uri`, or `vertex_dataset_name` must be set, other sources are not supported in Gemini Enterprise Agent Platform.")
+		}
+	} else {
+		if src.FileName != "" && len(src.InlinedRequests) > 0 {
+			return nil, fmt.Errorf("Only one of FileName and InlinedRequests can be set.")
+		}
+		if src.FileName == "" && len(src.InlinedRequests) == 0 {
+			return nil, fmt.Errorf("one of FileName and InlinedRequests must be set.")
+		}
+	}
+	return b.create(ctx, &model, src, config)
+}
+
+var experimentalWarningBatchesCreateEmbeddings sync.Once
+
+// Create an embeddings batch job.
+func (b Batches) CreateEmbeddings(ctx context.Context, model *string, src *EmbeddingsBatchJobSource, config *CreateEmbeddingsBatchJobConfig) (*BatchJob, error) {
+	experimentalWarningBatchesCreateEmbeddings.Do(func() {
+		log.Println("The SDK's CreateEmbeddings implementation is experimental, and may change in future versions.")
+	})
+	if b.apiClient.clientConfig.Backend == BackendVertexAI {
+		return nil, fmt.Errorf("The batches.createEmbeddings function is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+	return b.createEmbeddings(ctx, model, src, config)
 }

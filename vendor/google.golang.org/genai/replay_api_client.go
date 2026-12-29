@@ -37,6 +37,7 @@ import (
 
 // ReplayAPIClient is a client that reads responses from a replay session file.
 type replayAPIClient struct {
+	AssertRequest           bool
 	ReplayFile              *replayFile
 	ReplaysDirectory        string
 	currentInteractionIndex int
@@ -51,6 +52,7 @@ func newReplayAPIClient(t *testing.T) *replayAPIClient {
 	// GOOGLE_GENAI_REPLAYS_DIRECTORY.
 	replaysDirectory := os.Getenv("GOOGLE_GENAI_REPLAYS_DIRECTORY")
 	rac := &replayAPIClient{
+		AssertRequest:           true,
 		ReplayFile:              nil,
 		ReplaysDirectory:        replaysDirectory,
 		currentInteractionIndex: 0,
@@ -61,6 +63,14 @@ func newReplayAPIClient(t *testing.T) *replayAPIClient {
 		rac.server.Close()
 	})
 	return rac
+}
+
+// InternalReplayAPIClient is a client that reads responses from a replay session file.
+type InternalReplayAPIClient = replayAPIClient
+
+// NewInternalReplayAPIClient creates a new InternalReplayAPIClient from a replay session file.
+func NewInternalReplayAPIClient(t *testing.T) *InternalReplayAPIClient {
+	return newReplayAPIClient(t)
 }
 
 // GetBaseURL returns the URL of the mocked HTTP server.
@@ -77,7 +87,7 @@ func (rac *replayAPIClient) LoadReplay(replayFilePath string) {
 	}
 	var replayFile replayFile
 	if err := readFileForReplayTest(fullReplaysPath, &replayFile, true); err != nil {
-		rac.t.Errorf("error loading replay file, %v", err)
+		rac.t.Fatalf("error loading replay file, %v", err)
 	}
 	rac.ReplayFile = &replayFile
 }
@@ -102,17 +112,28 @@ func (rac *replayAPIClient) ServeHTTP(w http.ResponseWriter, req *http.Request) 
 	}
 	interaction := rac.ReplayFile.Interactions[rac.currentInteractionIndex]
 
-	rac.assertRequest(req, interaction.Request)
+	if rac.AssertRequest {
+		rac.assertRequest(req, interaction.Request)
+	}
 	rac.currentInteractionIndex++
 
 	// Set Content-Type header
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
+	for k, v := range interaction.Response.Headers {
+		// Skip transport-level headers that don't apply to the mock server's
+		// uncompressed response body.
+		lk := strings.ToLower(k)
+		if lk == "content-encoding" || lk == "transfer-encoding" || lk == "content-length" {
+			continue
+		}
+		w.Header().Set(k, v)
+	}
 
 	var bodySegments []string
 	for i := 0; i < len(interaction.Response.BodySegments); i++ {
 		responseBodySegment, err := json.Marshal(interaction.Response.BodySegments[i])
 		if err != nil {
-			rac.t.Errorf("error marshalling responseBodySegment [%s], err: %+v", rac.ReplayFile.ReplayID, err)
+			rac.t.Fatalf("error marshalling responseBodySegment [%s], err: %+v", rac.ReplayFile.ReplayID, err)
 		}
 		bodySegments = append(bodySegments, string(responseBodySegment))
 	}
@@ -123,7 +144,7 @@ func (rac *replayAPIClient) ServeHTTP(w http.ResponseWriter, req *http.Request) 
 	}
 	_, err := w.Write([]byte(strings.Join(bodySegments, "\n")))
 	if err != nil {
-		rac.t.Errorf("error writing response, err: %+v", err)
+		rac.t.Fatalf("error writing response, err: %+v", err)
 	}
 }
 
@@ -152,10 +173,18 @@ func readFileForReplayTest[T any](path string, output *T, omitempty bool) error 
 	return nil
 }
 
+// InternalReadFileForReplayTest reads a replay file into a struct.
+// If omitempty is true, empty values are omitted from the struct.
+func InternalReadFileForReplayTest[T any](path string, output *T, omitempty bool) error {
+	return readFileForReplayTest[T](path, output, omitempty)
+}
+
 // In testing server, host and scheme is empty.
-func redactReplayURL(url string) string {
+func processReplayURL(url string) string {
 	url = strings.ReplaceAll(url, "{MLDEV_URL_PREFIX}/", "")
 	url = strings.ReplaceAll(url, "{VERTEX_URL_PREFIX}/", "")
+	url = strings.ReplaceAll(url, "True", "true")
+	url = strings.ReplaceAll(url, "False", "false")
 	return url
 }
 
@@ -188,28 +217,16 @@ func redactRequestBody(body map[string]any) map[string]any {
 }
 
 func redactVersionNumbers(versionString string) string {
-	re := regexp.MustCompile(`(v|go)?\d+\.\d+(\.\d+)?`)
-	res := re.ReplaceAllString(versionString, "{VERSION_NUMBER}")
+	glGoRe := regexp.MustCompile(`(gl-go/)[^\s]+(?:.*)`)
+	versionString = glGoRe.ReplaceAllString(versionString, "${1}{VERSION_NUMBER}")
 
-	placeholder := "{VERSION_NUMBER}"
-	firstIndex := strings.Index(res, placeholder)
-	if firstIndex == -1 {
-		return res
-	}
+	vertexRe := regexp.MustCompile(`(vertex-genai-modules/)[^\s+]+`)
+	versionString = vertexRe.ReplaceAllString(versionString, "${1}{VERSION_NUMBER}")
 
-	searchStart := firstIndex + len(placeholder)
-	if searchStart >= len(res) {
-		return res
-	}
+	genaiRe := regexp.MustCompile(`(google-genai-sdk/)[^\s+]+`)
+	versionString = genaiRe.ReplaceAllString(versionString, "${1}{VERSION_NUMBER}")
 
-	secondIndex := strings.Index(res[searchStart:], placeholder)
-	if secondIndex != -1 {
-		realSecondIndex := searchStart + secondIndex
-		endOfPlaceholder := realSecondIndex + len(placeholder)
-		return res[:endOfPlaceholder]
-	}
-
-	return res
+	return versionString
 }
 
 func redactLanguageLabel(languageLabel string) string {
@@ -241,12 +258,12 @@ func (rac *replayAPIClient) assertRequest(sdkRequest *http.Request, replayReques
 	rac.t.Helper()
 	sdkRequestBody, err := io.ReadAll(sdkRequest.Body)
 	if err != nil {
-		rac.t.Errorf("Error reading request body, err: %+v", err)
+		rac.t.Fatalf("Error reading request body, err: %+v", err)
 	}
 	bodySegment := make(map[string]any)
 	if len(sdkRequestBody) > 0 {
 		if err := json.Unmarshal(sdkRequestBody, &bodySegment); err != nil {
-			rac.t.Errorf("Error unmarshalling body, err: %+v", err)
+			rac.t.Fatalf("Error unmarshalling body, err: %+v", err)
 		}
 	}
 	bodySegment = redactRequestBody(bodySegment)
@@ -277,7 +294,7 @@ func (rac *replayAPIClient) assertRequest(sdkRequest *http.Request, replayReques
 
 	want := map[string]any{
 		"method":       replayRequest.Method,
-		"url":          redactReplayURL(replayRequest.URL),
+		"url":          processReplayURL(replayRequest.URL),
 		"headers":      replayHeaders,
 		"bodySegments": replayRequest.BodySegments,
 	}
@@ -291,6 +308,25 @@ func (rac *replayAPIClient) assertRequest(sdkRequest *http.Request, replayReques
 	}
 }
 
+func isConsideredEmpty(v any) bool {
+	if v == nil {
+		return true
+	}
+	val := reflect.ValueOf(v)
+	if val.Kind() == reflect.String && val.String() == "0001-01-01T00:00:00Z" {
+		return true
+	}
+	if val.IsZero() {
+		return true
+	}
+	switch val.Kind() {
+	case reflect.Map, reflect.Slice:
+		return val.Len() == 0
+	}
+
+	return false
+}
+
 // omitEmptyValues recursively traverses the given value and if it is a `map[string]any` or
 // `[]any`, it omits the empty values.
 func omitEmptyValues(v any) {
@@ -299,12 +335,15 @@ func omitEmptyValues(v any) {
 	}
 	switch m := v.(type) {
 	case map[string]any:
-		for k, v := range m {
-			// If the value is empty, delete the key from the map.
-			if reflect.ValueOf(v).IsZero() || v == "0001-01-01T00:00:00Z" {
+		keys := make([]string, 0, len(m))
+		for k := range m {
+			keys = append(keys, k)
+		}
+		for _, k := range keys {
+			val := m[k]
+			omitEmptyValues(val)
+			if isConsideredEmpty(val) {
 				delete(m, k)
-			} else {
-				omitEmptyValues(v)
 			}
 		}
 	case []any:
@@ -326,8 +365,14 @@ func convertKeysToCamelCase(v any, parentKey string) any {
 	case map[string]any:
 		newMap := make(map[string]any)
 		for key, value := range m {
-			camelCaseKey := toCamelCase(key)
+			if parentKey == "args" {
+				newMap[key] = value
+				continue
+			}
+			camelCaseKey := snakeToCamel(key)
 			if parentKey == "response" && key == "body_segments" {
+				newMap[camelCaseKey] = value
+			} else if parentKey == "tool_response" && key == "response" {
 				newMap[camelCaseKey] = value
 			} else {
 				newMap[camelCaseKey] = convertKeysToCamelCase(value, key)
@@ -345,32 +390,18 @@ func convertKeysToCamelCase(v any, parentKey string) any {
 	}
 }
 
-// toCamelCase converts a string from snake case to camel case.
-// Examples:
-//
-//	"foo" -> "foo"
-//	"fooBar" -> "fooBar"
-//	"foo_bar" -> "fooBar"
-//	"foo_bar_baz" -> "fooBarBaz"
-func toCamelCase(s string) string {
-	parts := strings.Split(s, "_")
-	if len(parts) == 1 {
-		// There is no underscore, so no need to modify the string.
-		return s
-	}
-	// Skip the first word and convert the first letter of the remaining words to uppercase.
-	for i, part := range parts[1:] {
-		parts[i+1] = strings.ToUpper(part[:1]) + part[1:]
-	}
-	// Concat the parts back together to mak a camelCase string.
-	return strings.Join(parts, "")
-}
-
 var stringComparator = cmp.Comparer(func(x, y string) bool {
 	if timeStringComparator(x, y) || base64StringComparator(x, y) || floatStringComparator(x, y) {
 		return true
 	}
-	return x == y
+	if x == y {
+		return true
+	}
+	// Special case for ephemeral token, in which the fieldmask was reordered.
+	if strings.Contains(x, "generationConfig.") && len(x) == len(y) {
+		return true
+	}
+	return false
 })
 
 func sanitizeHeadersForComparison(item map[string]any) {
@@ -384,17 +415,30 @@ func sanitizeHeadersForComparison(item map[string]any) {
 		return
 	}
 
-	// Headers to ignore in comparison.
+	// TODO(b/441125206): Support reading response headers for replay tests.
 	ignoreHeaders := map[string]bool{
-		"content-encoding":       true,
-		"server":                 true,
-		"server-timing":          true,
-		"transfer-encoding":      true,
-		"vary":                   true,
-		"x-xss-protection":       true,
-		"x-frame-options":        true,
-		"x-content-type-options": true,
-		"date":                   true,
+		"access-control-allow-origin": true,
+		"content-encoding":            true,
+		"date":                        true,
+		"internal-input-tokens":       true,
+		"internal-output-tokens":      true,
+		"server":                      true,
+		"server-timing":               true,
+		"transfer-encoding":           true,
+		"vary":                        true,
+		"x-compute-characters":        true,
+		"x-compute-time":              true,
+		"x-compute-tokens":            true,
+		"x-compute-type":              true,
+		"x-content-type-options":      true,
+		"x-frame-options":             true,
+		"x-inference-time":            true,
+		"x-queue-time":                true,
+		"x-tokenization-time":         true,
+		"x-total-time":                true,
+		"x-vertex-ai-internal-prediction-backend": true,
+		"x-vertex-ai-llm-request-type":            true,
+		"x-xss-protection":                        true,
 	}
 
 	processedHeaders := make(map[string][]string)
@@ -467,4 +511,14 @@ var base64StringComparator = func(x, y string) bool {
 		return x == y
 	}
 	return bytes.Equal(xb, yb)
+}
+
+// GetTest returns the testing.T instance for the replay test.
+func (rac *replayAPIClient) GetTest() *testing.T {
+	return rac.t
+}
+
+// GetTestServer returns the httptest.Server instance for the replay test.
+func (rac *replayAPIClient) GetTestServer() *httptest.Server {
+	return rac.server
 }

@@ -1,4 +1,4 @@
-// Copyright 2025 Google LLC
+// Copyright 2026 Google LLC
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -20,988 +20,871 @@ import (
 	"context"
 	"fmt"
 	"iter"
+	"log"
 	"net/http"
 	"reflect"
+	"sync"
 )
 
-func videoMetadataToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func authConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromFps := getValueByPath(fromObject, []string{"fps"})
-	if fromFps != nil {
-		setValueByPath(toObject, []string{"fps"}, fromFps)
+	fromApiKey := InternalGetValueByPath(fromObject, []string{"apiKey"})
+	if fromApiKey != nil {
+		InternalSetValueByPath(toObject, []string{"apiKey"}, fromApiKey)
 	}
 
-	fromEndOffset := getValueByPath(fromObject, []string{"endOffset"})
-	if fromEndOffset != nil {
-		setValueByPath(toObject, []string{"endOffset"}, fromEndOffset)
+	if InternalGetValueByPath(fromObject, []string{"apiKeyConfig"}) != nil {
+		return nil, fmt.Errorf("apiKeyConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
-	fromStartOffset := getValueByPath(fromObject, []string{"startOffset"})
-	if fromStartOffset != nil {
-		setValueByPath(toObject, []string{"startOffset"}, fromStartOffset)
+	if InternalGetValueByPath(fromObject, []string{"authType"}) != nil {
+		return nil, fmt.Errorf("authType parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"googleServiceAccountConfig"}) != nil {
+		return nil, fmt.Errorf("googleServiceAccountConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"httpBasicAuthConfig"}) != nil {
+		return nil, fmt.Errorf("httpBasicAuthConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"oauthConfig"}) != nil {
+		return nil, fmt.Errorf("oauthConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"oidcConfig"}) != nil {
+		return nil, fmt.Errorf("oidcConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
 	return toObject, nil
 }
 
-func blobToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-	if getValueByPath(fromObject, []string{"displayName"}) != nil {
-		return nil, fmt.Errorf("displayName parameter is not supported in Gemini API")
-	}
-
-	fromData := getValueByPath(fromObject, []string{"data"})
-	if fromData != nil {
-		setValueByPath(toObject, []string{"data"}, fromData)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func fileDataToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-	if getValueByPath(fromObject, []string{"displayName"}) != nil {
-		return nil, fmt.Errorf("displayName parameter is not supported in Gemini API")
-	}
-
-	fromFileUri := getValueByPath(fromObject, []string{"fileUri"})
-	if fromFileUri != nil {
-		setValueByPath(toObject, []string{"fileUri"}, fromFileUri)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func partToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func candidateFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromVideoMetadata := getValueByPath(fromObject, []string{"videoMetadata"})
-	if fromVideoMetadata != nil {
-		fromVideoMetadata, err = videoMetadataToMldev(fromVideoMetadata.(map[string]any), toObject)
+	fromContent := InternalGetValueByPath(fromObject, []string{"content"})
+	if fromContent != nil {
+		InternalSetValueByPath(toObject, []string{"content"}, fromContent)
+	}
+
+	fromCitationMetadata := InternalGetValueByPath(fromObject, []string{"citationMetadata"})
+	if fromCitationMetadata != nil {
+		fromCitationMetadata, err = citationMetadataFromMldev(fromCitationMetadata.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"videoMetadata"}, fromVideoMetadata)
+		InternalSetValueByPath(toObject, []string{"citationMetadata"}, fromCitationMetadata)
 	}
 
-	fromThought := getValueByPath(fromObject, []string{"thought"})
-	if fromThought != nil {
-		setValueByPath(toObject, []string{"thought"}, fromThought)
+	fromFinishMessage := InternalGetValueByPath(fromObject, []string{"finishMessage"})
+	if fromFinishMessage != nil {
+		InternalSetValueByPath(toObject, []string{"finishMessage"}, fromFinishMessage)
 	}
 
-	fromInlineData := getValueByPath(fromObject, []string{"inlineData"})
-	if fromInlineData != nil {
-		fromInlineData, err = blobToMldev(fromInlineData.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inlineData"}, fromInlineData)
+	fromTokenCount := InternalGetValueByPath(fromObject, []string{"tokenCount"})
+	if fromTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"tokenCount"}, fromTokenCount)
 	}
 
-	fromFileData := getValueByPath(fromObject, []string{"fileData"})
-	if fromFileData != nil {
-		fromFileData, err = fileDataToMldev(fromFileData.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"fileData"}, fromFileData)
+	fromFinishReason := InternalGetValueByPath(fromObject, []string{"finishReason"})
+	if fromFinishReason != nil {
+		InternalSetValueByPath(toObject, []string{"finishReason"}, fromFinishReason)
 	}
 
-	fromThoughtSignature := getValueByPath(fromObject, []string{"thoughtSignature"})
-	if fromThoughtSignature != nil {
-		setValueByPath(toObject, []string{"thoughtSignature"}, fromThoughtSignature)
+	fromGroundingMetadata := InternalGetValueByPath(fromObject, []string{"groundingMetadata"})
+	if fromGroundingMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"groundingMetadata"}, fromGroundingMetadata)
 	}
 
-	fromCodeExecutionResult := getValueByPath(fromObject, []string{"codeExecutionResult"})
-	if fromCodeExecutionResult != nil {
-		setValueByPath(toObject, []string{"codeExecutionResult"}, fromCodeExecutionResult)
+	fromAvgLogprobs := InternalGetValueByPath(fromObject, []string{"avgLogprobs"})
+	if fromAvgLogprobs != nil {
+		InternalSetValueByPath(toObject, []string{"avgLogprobs"}, fromAvgLogprobs)
 	}
 
-	fromExecutableCode := getValueByPath(fromObject, []string{"executableCode"})
-	if fromExecutableCode != nil {
-		setValueByPath(toObject, []string{"executableCode"}, fromExecutableCode)
+	fromIndex := InternalGetValueByPath(fromObject, []string{"index"})
+	if fromIndex != nil {
+		InternalSetValueByPath(toObject, []string{"index"}, fromIndex)
 	}
 
-	fromFunctionCall := getValueByPath(fromObject, []string{"functionCall"})
-	if fromFunctionCall != nil {
-		setValueByPath(toObject, []string{"functionCall"}, fromFunctionCall)
+	fromLogprobsResult := InternalGetValueByPath(fromObject, []string{"logprobsResult"})
+	if fromLogprobsResult != nil {
+		InternalSetValueByPath(toObject, []string{"logprobsResult"}, fromLogprobsResult)
 	}
 
-	fromFunctionResponse := getValueByPath(fromObject, []string{"functionResponse"})
-	if fromFunctionResponse != nil {
-		setValueByPath(toObject, []string{"functionResponse"}, fromFunctionResponse)
+	fromSafetyRatings := InternalGetValueByPath(fromObject, []string{"safetyRatings"})
+	if fromSafetyRatings != nil {
+		InternalSetValueByPath(toObject, []string{"safetyRatings"}, fromSafetyRatings)
 	}
 
-	fromText := getValueByPath(fromObject, []string{"text"})
-	if fromText != nil {
-		setValueByPath(toObject, []string{"text"}, fromText)
+	fromUrlContextMetadata := InternalGetValueByPath(fromObject, []string{"urlContextMetadata"})
+	if fromUrlContextMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"urlContextMetadata"}, fromUrlContextMetadata)
+	}
+
+	fromContinuationToken := InternalGetValueByPath(fromObject, []string{"continuationToken"})
+	if fromContinuationToken != nil {
+		InternalSetValueByPath(toObject, []string{"continuationToken"}, fromContinuationToken)
 	}
 
 	return toObject, nil
 }
 
-func contentToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func citationMetadataFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromParts := getValueByPath(fromObject, []string{"parts"})
+	fromCitations := InternalGetValueByPath(fromObject, []string{"citationSources"})
+	if fromCitations != nil {
+		InternalSetValueByPath(toObject, []string{"citations"}, fromCitations)
+	}
+
+	return toObject, nil
+}
+
+func computeTokensParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
+	if fromContents != nil {
+		fromContents, err = InternalTContents(fromContents)
+		if err != nil {
+			return nil, err
+		}
+
+		fromContents, err = InternalApplyConverterToSliceWithRoot(fromContents.([]any), contentToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"contents"}, fromContents)
+	}
+
+	return toObject, nil
+}
+
+func computeTokensResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromTokensInfo := InternalGetValueByPath(fromObject, []string{"tokensInfo"})
+	if fromTokensInfo != nil {
+		InternalSetValueByPath(toObject, []string{"tokensInfo"}, fromTokensInfo)
+	}
+
+	return toObject, nil
+}
+
+func contentEmbeddingFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromValues := InternalGetValueByPath(fromObject, []string{"values"})
+	if fromValues != nil {
+		InternalSetValueByPath(toObject, []string{"values"}, fromValues)
+	}
+
+	fromStatistics := InternalGetValueByPath(fromObject, []string{"statistics"})
+	if fromStatistics != nil {
+		fromStatistics, err = contentEmbeddingStatisticsFromVertex(fromStatistics.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"statistics"}, fromStatistics)
+	}
+
+	return toObject, nil
+}
+
+func contentEmbeddingStatisticsFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromTruncated := InternalGetValueByPath(fromObject, []string{"truncated"})
+	if fromTruncated != nil {
+		InternalSetValueByPath(toObject, []string{"truncated"}, fromTruncated)
+	}
+
+	fromTokenCount := InternalGetValueByPath(fromObject, []string{"token_count"})
+	if fromTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"tokenCount"}, fromTokenCount)
+	}
+
+	fromTokensDetails := InternalGetValueByPath(fromObject, []string{"tokensDetails"})
+	if fromTokensDetails != nil {
+		InternalSetValueByPath(toObject, []string{"tokensDetails"}, fromTokensDetails)
+	}
+
+	return toObject, nil
+}
+
+func contentToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromParts := InternalGetValueByPath(fromObject, []string{"parts"})
 	if fromParts != nil {
-		fromParts, err = applyConverterToSlice(fromParts.([]any), partToMldev)
+		fromParts, err = InternalApplyConverterToSliceWithRoot(fromParts.([]any), partToMldev, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"parts"}, fromParts)
+		InternalSetValueByPath(toObject, []string{"parts"}, fromParts)
 	}
 
-	fromRole := getValueByPath(fromObject, []string{"role"})
+	fromRole := InternalGetValueByPath(fromObject, []string{"role"})
 	if fromRole != nil {
-		setValueByPath(toObject, []string{"role"}, fromRole)
+		InternalSetValueByPath(toObject, []string{"role"}, fromRole)
 	}
 
 	return toObject, nil
 }
 
-func schemaToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func contentToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromAnyOf := getValueByPath(fromObject, []string{"anyOf"})
-	if fromAnyOf != nil {
-		setValueByPath(toObject, []string{"anyOf"}, fromAnyOf)
-	}
-
-	fromDefault := getValueByPath(fromObject, []string{"default"})
-	if fromDefault != nil {
-		setValueByPath(toObject, []string{"default"}, fromDefault)
-	}
-
-	fromDescription := getValueByPath(fromObject, []string{"description"})
-	if fromDescription != nil {
-		setValueByPath(toObject, []string{"description"}, fromDescription)
-	}
-
-	fromEnum := getValueByPath(fromObject, []string{"enum"})
-	if fromEnum != nil {
-		setValueByPath(toObject, []string{"enum"}, fromEnum)
-	}
-
-	fromExample := getValueByPath(fromObject, []string{"example"})
-	if fromExample != nil {
-		setValueByPath(toObject, []string{"example"}, fromExample)
-	}
-
-	fromFormat := getValueByPath(fromObject, []string{"format"})
-	if fromFormat != nil {
-		setValueByPath(toObject, []string{"format"}, fromFormat)
-	}
-
-	fromItems := getValueByPath(fromObject, []string{"items"})
-	if fromItems != nil {
-		setValueByPath(toObject, []string{"items"}, fromItems)
-	}
-
-	fromMaxItems := getValueByPath(fromObject, []string{"maxItems"})
-	if fromMaxItems != nil {
-		setValueByPath(toObject, []string{"maxItems"}, fromMaxItems)
-	}
-
-	fromMaxLength := getValueByPath(fromObject, []string{"maxLength"})
-	if fromMaxLength != nil {
-		setValueByPath(toObject, []string{"maxLength"}, fromMaxLength)
-	}
-
-	fromMaxProperties := getValueByPath(fromObject, []string{"maxProperties"})
-	if fromMaxProperties != nil {
-		setValueByPath(toObject, []string{"maxProperties"}, fromMaxProperties)
-	}
-
-	fromMaximum := getValueByPath(fromObject, []string{"maximum"})
-	if fromMaximum != nil {
-		setValueByPath(toObject, []string{"maximum"}, fromMaximum)
-	}
-
-	fromMinItems := getValueByPath(fromObject, []string{"minItems"})
-	if fromMinItems != nil {
-		setValueByPath(toObject, []string{"minItems"}, fromMinItems)
-	}
-
-	fromMinLength := getValueByPath(fromObject, []string{"minLength"})
-	if fromMinLength != nil {
-		setValueByPath(toObject, []string{"minLength"}, fromMinLength)
-	}
-
-	fromMinProperties := getValueByPath(fromObject, []string{"minProperties"})
-	if fromMinProperties != nil {
-		setValueByPath(toObject, []string{"minProperties"}, fromMinProperties)
-	}
-
-	fromMinimum := getValueByPath(fromObject, []string{"minimum"})
-	if fromMinimum != nil {
-		setValueByPath(toObject, []string{"minimum"}, fromMinimum)
-	}
-
-	fromNullable := getValueByPath(fromObject, []string{"nullable"})
-	if fromNullable != nil {
-		setValueByPath(toObject, []string{"nullable"}, fromNullable)
-	}
-
-	fromPattern := getValueByPath(fromObject, []string{"pattern"})
-	if fromPattern != nil {
-		setValueByPath(toObject, []string{"pattern"}, fromPattern)
-	}
-
-	fromProperties := getValueByPath(fromObject, []string{"properties"})
-	if fromProperties != nil {
-		setValueByPath(toObject, []string{"properties"}, fromProperties)
-	}
-
-	fromPropertyOrdering := getValueByPath(fromObject, []string{"propertyOrdering"})
-	if fromPropertyOrdering != nil {
-		setValueByPath(toObject, []string{"propertyOrdering"}, fromPropertyOrdering)
-	}
-
-	fromRequired := getValueByPath(fromObject, []string{"required"})
-	if fromRequired != nil {
-		setValueByPath(toObject, []string{"required"}, fromRequired)
-	}
-
-	fromTitle := getValueByPath(fromObject, []string{"title"})
-	if fromTitle != nil {
-		setValueByPath(toObject, []string{"title"}, fromTitle)
-	}
-
-	fromType := getValueByPath(fromObject, []string{"type"})
-	if fromType != nil {
-		setValueByPath(toObject, []string{"type"}, fromType)
-	}
-
-	return toObject, nil
-}
-
-func safetySettingToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-	if getValueByPath(fromObject, []string{"method"}) != nil {
-		return nil, fmt.Errorf("method parameter is not supported in Gemini API")
-	}
-
-	fromCategory := getValueByPath(fromObject, []string{"category"})
-	if fromCategory != nil {
-		setValueByPath(toObject, []string{"category"}, fromCategory)
-	}
-
-	fromThreshold := getValueByPath(fromObject, []string{"threshold"})
-	if fromThreshold != nil {
-		setValueByPath(toObject, []string{"threshold"}, fromThreshold)
-	}
-
-	return toObject, nil
-}
-
-func functionDeclarationToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromBehavior := getValueByPath(fromObject, []string{"behavior"})
-	if fromBehavior != nil {
-		setValueByPath(toObject, []string{"behavior"}, fromBehavior)
-	}
-
-	fromDescription := getValueByPath(fromObject, []string{"description"})
-	if fromDescription != nil {
-		setValueByPath(toObject, []string{"description"}, fromDescription)
-	}
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromParameters := getValueByPath(fromObject, []string{"parameters"})
-	if fromParameters != nil {
-		setValueByPath(toObject, []string{"parameters"}, fromParameters)
-	}
-
-	fromParametersJsonSchema := getValueByPath(fromObject, []string{"parametersJsonSchema"})
-	if fromParametersJsonSchema != nil {
-		setValueByPath(toObject, []string{"parametersJsonSchema"}, fromParametersJsonSchema)
-	}
-
-	fromResponse := getValueByPath(fromObject, []string{"response"})
-	if fromResponse != nil {
-		setValueByPath(toObject, []string{"response"}, fromResponse)
-	}
-
-	fromResponseJsonSchema := getValueByPath(fromObject, []string{"responseJsonSchema"})
-	if fromResponseJsonSchema != nil {
-		setValueByPath(toObject, []string{"responseJsonSchema"}, fromResponseJsonSchema)
-	}
-
-	return toObject, nil
-}
-
-func intervalToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromStartTime := getValueByPath(fromObject, []string{"startTime"})
-	if fromStartTime != nil {
-		setValueByPath(toObject, []string{"startTime"}, fromStartTime)
-	}
-
-	fromEndTime := getValueByPath(fromObject, []string{"endTime"})
-	if fromEndTime != nil {
-		setValueByPath(toObject, []string{"endTime"}, fromEndTime)
-	}
-
-	return toObject, nil
-}
-
-func googleSearchToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTimeRangeFilter := getValueByPath(fromObject, []string{"timeRangeFilter"})
-	if fromTimeRangeFilter != nil {
-		fromTimeRangeFilter, err = intervalToMldev(fromTimeRangeFilter.(map[string]any), toObject)
+	fromParts := InternalGetValueByPath(fromObject, []string{"parts"})
+	if fromParts != nil {
+		fromParts, err = InternalApplyConverterToSliceWithRoot(fromParts.([]any), partToVertex, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"timeRangeFilter"}, fromTimeRangeFilter)
+		InternalSetValueByPath(toObject, []string{"parts"}, fromParts)
 	}
 
-	if getValueByPath(fromObject, []string{"excludeDomains"}) != nil {
-		return nil, fmt.Errorf("excludeDomains parameter is not supported in Gemini API")
-	}
-
-	return toObject, nil
-}
-
-func dynamicRetrievalConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromMode := getValueByPath(fromObject, []string{"mode"})
-	if fromMode != nil {
-		setValueByPath(toObject, []string{"mode"}, fromMode)
-	}
-
-	fromDynamicThreshold := getValueByPath(fromObject, []string{"dynamicThreshold"})
-	if fromDynamicThreshold != nil {
-		setValueByPath(toObject, []string{"dynamicThreshold"}, fromDynamicThreshold)
+	fromRole := InternalGetValueByPath(fromObject, []string{"role"})
+	if fromRole != nil {
+		InternalSetValueByPath(toObject, []string{"role"}, fromRole)
 	}
 
 	return toObject, nil
 }
 
-func googleSearchRetrievalToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func controlReferenceConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromDynamicRetrievalConfig := getValueByPath(fromObject, []string{"dynamicRetrievalConfig"})
-	if fromDynamicRetrievalConfig != nil {
-		fromDynamicRetrievalConfig, err = dynamicRetrievalConfigToMldev(fromDynamicRetrievalConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
+	fromControlType := InternalGetValueByPath(fromObject, []string{"controlType"})
+	if fromControlType != nil {
+		InternalSetValueByPath(toObject, []string{"controlType"}, fromControlType)
+	}
 
-		setValueByPath(toObject, []string{"dynamicRetrievalConfig"}, fromDynamicRetrievalConfig)
+	fromEnableControlImageComputation := InternalGetValueByPath(fromObject, []string{"enableControlImageComputation"})
+	if fromEnableControlImageComputation != nil {
+		InternalSetValueByPath(toObject, []string{"computeControl"}, fromEnableControlImageComputation)
 	}
 
 	return toObject, nil
 }
 
-func urlContextToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func countTokensConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	return toObject, nil
-}
-
-func toolComputerUseToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromEnvironment := getValueByPath(fromObject, []string{"environment"})
-	if fromEnvironment != nil {
-		setValueByPath(toObject, []string{"environment"}, fromEnvironment)
+	if InternalGetValueByPath(fromObject, []string{"systemInstruction"}) != nil {
+		return nil, fmt.Errorf("systemInstruction parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
-	return toObject, nil
-}
-
-func toolToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFunctionDeclarations := getValueByPath(fromObject, []string{"functionDeclarations"})
-	if fromFunctionDeclarations != nil {
-		fromFunctionDeclarations, err = applyConverterToSlice(fromFunctionDeclarations.([]any), functionDeclarationToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"functionDeclarations"}, fromFunctionDeclarations)
+	if InternalGetValueByPath(fromObject, []string{"tools"}) != nil {
+		return nil, fmt.Errorf("tools parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
-	if getValueByPath(fromObject, []string{"retrieval"}) != nil {
-		return nil, fmt.Errorf("retrieval parameter is not supported in Gemini API")
-	}
-
-	fromGoogleSearch := getValueByPath(fromObject, []string{"googleSearch"})
-	if fromGoogleSearch != nil {
-		fromGoogleSearch, err = googleSearchToMldev(fromGoogleSearch.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"googleSearch"}, fromGoogleSearch)
-	}
-
-	fromGoogleSearchRetrieval := getValueByPath(fromObject, []string{"googleSearchRetrieval"})
-	if fromGoogleSearchRetrieval != nil {
-		fromGoogleSearchRetrieval, err = googleSearchRetrievalToMldev(fromGoogleSearchRetrieval.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"googleSearchRetrieval"}, fromGoogleSearchRetrieval)
-	}
-
-	if getValueByPath(fromObject, []string{"enterpriseWebSearch"}) != nil {
-		return nil, fmt.Errorf("enterpriseWebSearch parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"googleMaps"}) != nil {
-		return nil, fmt.Errorf("googleMaps parameter is not supported in Gemini API")
-	}
-
-	fromUrlContext := getValueByPath(fromObject, []string{"urlContext"})
-	if fromUrlContext != nil {
-		fromUrlContext, err = urlContextToMldev(fromUrlContext.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"urlContext"}, fromUrlContext)
-	}
-
-	fromComputerUse := getValueByPath(fromObject, []string{"computerUse"})
-	if fromComputerUse != nil {
-		fromComputerUse, err = toolComputerUseToMldev(fromComputerUse.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"computerUse"}, fromComputerUse)
-	}
-
-	fromCodeExecution := getValueByPath(fromObject, []string{"codeExecution"})
-	if fromCodeExecution != nil {
-		setValueByPath(toObject, []string{"codeExecution"}, fromCodeExecution)
+	if InternalGetValueByPath(fromObject, []string{"generationConfig"}) != nil {
+		return nil, fmt.Errorf("generationConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
 	return toObject, nil
 }
 
-func functionCallingConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func countTokensConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromMode := getValueByPath(fromObject, []string{"mode"})
-	if fromMode != nil {
-		setValueByPath(toObject, []string{"mode"}, fromMode)
-	}
-
-	fromAllowedFunctionNames := getValueByPath(fromObject, []string{"allowedFunctionNames"})
-	if fromAllowedFunctionNames != nil {
-		setValueByPath(toObject, []string{"allowedFunctionNames"}, fromAllowedFunctionNames)
-	}
-
-	return toObject, nil
-}
-
-func latLngToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromLatitude := getValueByPath(fromObject, []string{"latitude"})
-	if fromLatitude != nil {
-		setValueByPath(toObject, []string{"latitude"}, fromLatitude)
-	}
-
-	fromLongitude := getValueByPath(fromObject, []string{"longitude"})
-	if fromLongitude != nil {
-		setValueByPath(toObject, []string{"longitude"}, fromLongitude)
-	}
-
-	return toObject, nil
-}
-
-func retrievalConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromLatLng := getValueByPath(fromObject, []string{"latLng"})
-	if fromLatLng != nil {
-		fromLatLng, err = latLngToMldev(fromLatLng.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"latLng"}, fromLatLng)
-	}
-
-	fromLanguageCode := getValueByPath(fromObject, []string{"languageCode"})
-	if fromLanguageCode != nil {
-		setValueByPath(toObject, []string{"languageCode"}, fromLanguageCode)
-	}
-
-	return toObject, nil
-}
-
-func toolConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFunctionCallingConfig := getValueByPath(fromObject, []string{"functionCallingConfig"})
-	if fromFunctionCallingConfig != nil {
-		fromFunctionCallingConfig, err = functionCallingConfigToMldev(fromFunctionCallingConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"functionCallingConfig"}, fromFunctionCallingConfig)
-	}
-
-	fromRetrievalConfig := getValueByPath(fromObject, []string{"retrievalConfig"})
-	if fromRetrievalConfig != nil {
-		fromRetrievalConfig, err = retrievalConfigToMldev(fromRetrievalConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"retrievalConfig"}, fromRetrievalConfig)
-	}
-
-	return toObject, nil
-}
-
-func prebuiltVoiceConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVoiceName := getValueByPath(fromObject, []string{"voiceName"})
-	if fromVoiceName != nil {
-		setValueByPath(toObject, []string{"voiceName"}, fromVoiceName)
-	}
-
-	return toObject, nil
-}
-
-func voiceConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPrebuiltVoiceConfig := getValueByPath(fromObject, []string{"prebuiltVoiceConfig"})
-	if fromPrebuiltVoiceConfig != nil {
-		fromPrebuiltVoiceConfig, err = prebuiltVoiceConfigToMldev(fromPrebuiltVoiceConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"prebuiltVoiceConfig"}, fromPrebuiltVoiceConfig)
-	}
-
-	return toObject, nil
-}
-
-func speakerVoiceConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSpeaker := getValueByPath(fromObject, []string{"speaker"})
-	if fromSpeaker != nil {
-		setValueByPath(toObject, []string{"speaker"}, fromSpeaker)
-	}
-
-	fromVoiceConfig := getValueByPath(fromObject, []string{"voiceConfig"})
-	if fromVoiceConfig != nil {
-		fromVoiceConfig, err = voiceConfigToMldev(fromVoiceConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"voiceConfig"}, fromVoiceConfig)
-	}
-
-	return toObject, nil
-}
-
-func multiSpeakerVoiceConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSpeakerVoiceConfigs := getValueByPath(fromObject, []string{"speakerVoiceConfigs"})
-	if fromSpeakerVoiceConfigs != nil {
-		fromSpeakerVoiceConfigs, err = applyConverterToSlice(fromSpeakerVoiceConfigs.([]any), speakerVoiceConfigToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"speakerVoiceConfigs"}, fromSpeakerVoiceConfigs)
-	}
-
-	return toObject, nil
-}
-
-func speechConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVoiceConfig := getValueByPath(fromObject, []string{"voiceConfig"})
-	if fromVoiceConfig != nil {
-		fromVoiceConfig, err = voiceConfigToMldev(fromVoiceConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"voiceConfig"}, fromVoiceConfig)
-	}
-
-	fromMultiSpeakerVoiceConfig := getValueByPath(fromObject, []string{"multiSpeakerVoiceConfig"})
-	if fromMultiSpeakerVoiceConfig != nil {
-		fromMultiSpeakerVoiceConfig, err = multiSpeakerVoiceConfigToMldev(fromMultiSpeakerVoiceConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"multiSpeakerVoiceConfig"}, fromMultiSpeakerVoiceConfig)
-	}
-
-	fromLanguageCode := getValueByPath(fromObject, []string{"languageCode"})
-	if fromLanguageCode != nil {
-		setValueByPath(toObject, []string{"languageCode"}, fromLanguageCode)
-	}
-
-	return toObject, nil
-}
-
-func thinkingConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromIncludeThoughts := getValueByPath(fromObject, []string{"includeThoughts"})
-	if fromIncludeThoughts != nil {
-		setValueByPath(toObject, []string{"includeThoughts"}, fromIncludeThoughts)
-	}
-
-	fromThinkingBudget := getValueByPath(fromObject, []string{"thinkingBudget"})
-	if fromThinkingBudget != nil {
-		setValueByPath(toObject, []string{"thinkingBudget"}, fromThinkingBudget)
-	}
-
-	return toObject, nil
-}
-
-func generateContentConfigToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSystemInstruction := getValueByPath(fromObject, []string{"systemInstruction"})
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
 	if fromSystemInstruction != nil {
-		fromSystemInstruction, err = tContent(fromSystemInstruction)
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
 		if err != nil {
 			return nil, err
 		}
 
-		fromSystemInstruction, err = contentToMldev(fromSystemInstruction.(map[string]any), toObject)
+		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"systemInstruction"}, fromSystemInstruction)
+		InternalSetValueByPath(parentObject, []string{"systemInstruction"}, fromSystemInstruction)
 	}
 
-	fromTemperature := getValueByPath(fromObject, []string{"temperature"})
-	if fromTemperature != nil {
-		setValueByPath(toObject, []string{"temperature"}, fromTemperature)
-	}
-
-	fromTopP := getValueByPath(fromObject, []string{"topP"})
-	if fromTopP != nil {
-		setValueByPath(toObject, []string{"topP"}, fromTopP)
-	}
-
-	fromTopK := getValueByPath(fromObject, []string{"topK"})
-	if fromTopK != nil {
-		setValueByPath(toObject, []string{"topK"}, fromTopK)
-	}
-
-	fromCandidateCount := getValueByPath(fromObject, []string{"candidateCount"})
-	if fromCandidateCount != nil {
-		setValueByPath(toObject, []string{"candidateCount"}, fromCandidateCount)
-	}
-
-	fromMaxOutputTokens := getValueByPath(fromObject, []string{"maxOutputTokens"})
-	if fromMaxOutputTokens != nil {
-		setValueByPath(toObject, []string{"maxOutputTokens"}, fromMaxOutputTokens)
-	}
-
-	fromStopSequences := getValueByPath(fromObject, []string{"stopSequences"})
-	if fromStopSequences != nil {
-		setValueByPath(toObject, []string{"stopSequences"}, fromStopSequences)
-	}
-
-	fromResponseLogprobs := getValueByPath(fromObject, []string{"responseLogprobs"})
-	if fromResponseLogprobs != nil {
-		setValueByPath(toObject, []string{"responseLogprobs"}, fromResponseLogprobs)
-	}
-
-	fromLogprobs := getValueByPath(fromObject, []string{"logprobs"})
-	if fromLogprobs != nil {
-		setValueByPath(toObject, []string{"logprobs"}, fromLogprobs)
-	}
-
-	fromPresencePenalty := getValueByPath(fromObject, []string{"presencePenalty"})
-	if fromPresencePenalty != nil {
-		setValueByPath(toObject, []string{"presencePenalty"}, fromPresencePenalty)
-	}
-
-	fromFrequencyPenalty := getValueByPath(fromObject, []string{"frequencyPenalty"})
-	if fromFrequencyPenalty != nil {
-		setValueByPath(toObject, []string{"frequencyPenalty"}, fromFrequencyPenalty)
-	}
-
-	fromSeed := getValueByPath(fromObject, []string{"seed"})
-	if fromSeed != nil {
-		setValueByPath(toObject, []string{"seed"}, fromSeed)
-	}
-
-	fromResponseMimeType := getValueByPath(fromObject, []string{"responseMimeType"})
-	if fromResponseMimeType != nil {
-		setValueByPath(toObject, []string{"responseMimeType"}, fromResponseMimeType)
-	}
-
-	fromResponseSchema := getValueByPath(fromObject, []string{"responseSchema"})
-	if fromResponseSchema != nil {
-		fromResponseSchema, err = tSchema(fromResponseSchema)
-		if err != nil {
-			return nil, err
-		}
-
-		fromResponseSchema, err = schemaToMldev(fromResponseSchema.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"responseSchema"}, fromResponseSchema)
-	}
-
-	fromResponseJsonSchema := getValueByPath(fromObject, []string{"responseJsonSchema"})
-	if fromResponseJsonSchema != nil {
-		setValueByPath(toObject, []string{"responseJsonSchema"}, fromResponseJsonSchema)
-	}
-
-	if getValueByPath(fromObject, []string{"routingConfig"}) != nil {
-		return nil, fmt.Errorf("routingConfig parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"modelSelectionConfig"}) != nil {
-		return nil, fmt.Errorf("modelSelectionConfig parameter is not supported in Gemini API")
-	}
-
-	fromSafetySettings := getValueByPath(fromObject, []string{"safetySettings"})
-	if fromSafetySettings != nil {
-		fromSafetySettings, err = applyConverterToSlice(fromSafetySettings.([]any), safetySettingToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"safetySettings"}, fromSafetySettings)
-	}
-
-	fromTools := getValueByPath(fromObject, []string{"tools"})
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
 	if fromTools != nil {
-		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToVertex, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		fromTools, err = tTools(fromTools)
+		InternalSetValueByPath(parentObject, []string{"tools"}, fromTools)
+	}
+
+	fromGenerationConfig := InternalGetValueByPath(fromObject, []string{"generationConfig"})
+	if fromGenerationConfig != nil {
+		fromGenerationConfig, err = generationConfigToVertex(fromGenerationConfig.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		fromTools, err = applyConverterToSlice(fromTools.([]any), toolToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"tools"}, fromTools)
-	}
-
-	fromToolConfig := getValueByPath(fromObject, []string{"toolConfig"})
-	if fromToolConfig != nil {
-		fromToolConfig, err = toolConfigToMldev(fromToolConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"toolConfig"}, fromToolConfig)
-	}
-
-	if getValueByPath(fromObject, []string{"labels"}) != nil {
-		return nil, fmt.Errorf("labels parameter is not supported in Gemini API")
-	}
-
-	fromCachedContent := getValueByPath(fromObject, []string{"cachedContent"})
-	if fromCachedContent != nil {
-		fromCachedContent, err = tCachedContentName(ac, fromCachedContent)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"cachedContent"}, fromCachedContent)
-	}
-
-	fromResponseModalities := getValueByPath(fromObject, []string{"responseModalities"})
-	if fromResponseModalities != nil {
-		setValueByPath(toObject, []string{"responseModalities"}, fromResponseModalities)
-	}
-
-	fromMediaResolution := getValueByPath(fromObject, []string{"mediaResolution"})
-	if fromMediaResolution != nil {
-		setValueByPath(toObject, []string{"mediaResolution"}, fromMediaResolution)
-	}
-
-	fromSpeechConfig := getValueByPath(fromObject, []string{"speechConfig"})
-	if fromSpeechConfig != nil {
-		fromSpeechConfig, err = tSpeechConfig(fromSpeechConfig)
-		if err != nil {
-			return nil, err
-		}
-
-		fromSpeechConfig, err = speechConfigToMldev(fromSpeechConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"speechConfig"}, fromSpeechConfig)
-	}
-
-	if getValueByPath(fromObject, []string{"audioTimestamp"}) != nil {
-		return nil, fmt.Errorf("audioTimestamp parameter is not supported in Gemini API")
-	}
-
-	fromThinkingConfig := getValueByPath(fromObject, []string{"thinkingConfig"})
-	if fromThinkingConfig != nil {
-		fromThinkingConfig, err = thinkingConfigToMldev(fromThinkingConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"thinkingConfig"}, fromThinkingConfig)
+		InternalSetValueByPath(parentObject, []string{"generationConfig"}, fromGenerationConfig)
 	}
 
 	return toObject, nil
 }
 
-func generateContentParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func countTokensParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromModel := getValueByPath(fromObject, []string{"model"})
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
 	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
+		fromModel, err = InternalTModel(ac, fromModel)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
 	}
 
-	fromContents := getValueByPath(fromObject, []string{"contents"})
+	fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
 	if fromContents != nil {
-		fromContents, err = tContents(fromContents)
+		fromContents, err = InternalTContents(fromContents)
 		if err != nil {
 			return nil, err
 		}
 
-		fromContents, err = applyConverterToSlice(fromContents.([]any), contentToMldev)
+		fromContents, err = InternalApplyConverterToSliceWithRoot(fromContents.([]any), contentToMldev, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"contents"}, fromContents)
+		InternalSetValueByPath(toObject, []string{"contents"}, fromContents)
 	}
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
 	if fromConfig != nil {
-		fromConfig, err = generateContentConfigToMldev(ac, fromConfig.(map[string]any), toObject)
+		_, err = countTokensConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
-
-		setValueByPath(toObject, []string{"generationConfig"}, fromConfig)
 	}
 
 	return toObject, nil
 }
 
-func embedContentConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func countTokensParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromTaskType := getValueByPath(fromObject, []string{"taskType"})
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
+	if fromContents != nil {
+		fromContents, err = InternalTContents(fromContents)
+		if err != nil {
+			return nil, err
+		}
+
+		fromContents, err = InternalApplyConverterToSliceWithRoot(fromContents.([]any), contentToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"contents"}, fromContents)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = countTokensConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func countTokensResponseFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromTotalTokens := InternalGetValueByPath(fromObject, []string{"totalTokens"})
+	if fromTotalTokens != nil {
+		InternalSetValueByPath(toObject, []string{"totalTokens"}, fromTotalTokens)
+	}
+
+	fromCachedContentTokenCount := InternalGetValueByPath(fromObject, []string{"cachedContentTokenCount"})
+	if fromCachedContentTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"cachedContentTokenCount"}, fromCachedContentTokenCount)
+	}
+
+	return toObject, nil
+}
+
+func countTokensResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromTotalTokens := InternalGetValueByPath(fromObject, []string{"totalTokens"})
+	if fromTotalTokens != nil {
+		InternalSetValueByPath(toObject, []string{"totalTokens"}, fromTotalTokens)
+	}
+
+	return toObject, nil
+}
+
+func deleteModelParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromModel)
+	}
+
+	return toObject, nil
+}
+
+func deleteModelParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromModel)
+	}
+
+	return toObject, nil
+}
+
+func deleteModelResponseFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	return toObject, nil
+}
+
+func deleteModelResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	return toObject, nil
+}
+
+func editImageConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromOutputGcsUri := InternalGetValueByPath(fromObject, []string{"outputGcsUri"})
+	if fromOutputGcsUri != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
+	}
+
+	fromNegativePrompt := InternalGetValueByPath(fromObject, []string{"negativePrompt"})
+	if fromNegativePrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "negativePrompt"}, fromNegativePrompt)
+	}
+
+	fromNumberOfImages := InternalGetValueByPath(fromObject, []string{"numberOfImages"})
+	if fromNumberOfImages != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
+	}
+
+	fromAspectRatio := InternalGetValueByPath(fromObject, []string{"aspectRatio"})
+	if fromAspectRatio != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "aspectRatio"}, fromAspectRatio)
+	}
+
+	fromGuidanceScale := InternalGetValueByPath(fromObject, []string{"guidanceScale"})
+	if fromGuidanceScale != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "guidanceScale"}, fromGuidanceScale)
+	}
+
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
+	if fromSeed != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "seed"}, fromSeed)
+	}
+
+	fromSafetyFilterLevel := InternalGetValueByPath(fromObject, []string{"safetyFilterLevel"})
+	if fromSafetyFilterLevel != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "safetySetting"}, fromSafetyFilterLevel)
+	}
+
+	fromPersonGeneration := InternalGetValueByPath(fromObject, []string{"personGeneration"})
+	if fromPersonGeneration != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
+	}
+
+	fromIncludeSafetyAttributes := InternalGetValueByPath(fromObject, []string{"includeSafetyAttributes"})
+	if fromIncludeSafetyAttributes != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "includeSafetyAttributes"}, fromIncludeSafetyAttributes)
+	}
+
+	fromIncludeRaiReason := InternalGetValueByPath(fromObject, []string{"includeRaiReason"})
+	if fromIncludeRaiReason != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "includeRaiReason"}, fromIncludeRaiReason)
+	}
+
+	fromLanguage := InternalGetValueByPath(fromObject, []string{"language"})
+	if fromLanguage != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "language"}, fromLanguage)
+	}
+
+	fromOutputMimeType := InternalGetValueByPath(fromObject, []string{"outputMimeType"})
+	if fromOutputMimeType != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
+	}
+
+	fromOutputCompressionQuality := InternalGetValueByPath(fromObject, []string{"outputCompressionQuality"})
+	if fromOutputCompressionQuality != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
+	}
+
+	fromAddWatermark := InternalGetValueByPath(fromObject, []string{"addWatermark"})
+	if fromAddWatermark != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "addWatermark"}, fromAddWatermark)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(parentObject, []string{"labels"}, fromLabels)
+	}
+
+	fromEditMode := InternalGetValueByPath(fromObject, []string{"editMode"})
+	if fromEditMode != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "editMode"}, fromEditMode)
+	}
+
+	fromBaseSteps := InternalGetValueByPath(fromObject, []string{"baseSteps"})
+	if fromBaseSteps != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "editConfig", "baseSteps"}, fromBaseSteps)
+	}
+
+	return toObject, nil
+}
+
+func editImageParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromPrompt := InternalGetValueByPath(fromObject, []string{"prompt"})
+	if fromPrompt != nil {
+		InternalSetValueByPath(toObject, []string{"instances[0]", "prompt"}, fromPrompt)
+	}
+
+	fromReferenceImages := InternalGetValueByPath(fromObject, []string{"referenceImages"})
+	if fromReferenceImages != nil {
+		fromReferenceImages, err = InternalApplyConverterToSliceWithRoot(fromReferenceImages.([]any), referenceImageAPIToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"instances[0]", "referenceImages"}, fromReferenceImages)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = editImageConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func editImageResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromGeneratedImages := InternalGetValueByPath(fromObject, []string{"predictions"})
+	if fromGeneratedImages != nil {
+		fromGeneratedImages, err = InternalApplyConverterToSliceWithRoot(fromGeneratedImages.([]any), generatedImageFromVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
+	}
+
+	return toObject, nil
+}
+
+func embedContentConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromTaskType := InternalGetValueByPath(fromObject, []string{"taskType"})
 	if fromTaskType != nil {
-		setValueByPath(parentObject, []string{"requests[]", "taskType"}, fromTaskType)
+		InternalSetValueByPath(parentObject, []string{"requests[]", "taskType"}, fromTaskType)
 	}
 
-	fromTitle := getValueByPath(fromObject, []string{"title"})
+	fromTitle := InternalGetValueByPath(fromObject, []string{"title"})
 	if fromTitle != nil {
-		setValueByPath(parentObject, []string{"requests[]", "title"}, fromTitle)
+		InternalSetValueByPath(parentObject, []string{"requests[]", "title"}, fromTitle)
 	}
 
-	fromOutputDimensionality := getValueByPath(fromObject, []string{"outputDimensionality"})
+	fromOutputDimensionality := InternalGetValueByPath(fromObject, []string{"outputDimensionality"})
 	if fromOutputDimensionality != nil {
-		setValueByPath(parentObject, []string{"requests[]", "outputDimensionality"}, fromOutputDimensionality)
+		InternalSetValueByPath(parentObject, []string{"requests[]", "outputDimensionality"}, fromOutputDimensionality)
 	}
 
-	if getValueByPath(fromObject, []string{"mimeType"}) != nil {
-		return nil, fmt.Errorf("mimeType parameter is not supported in Gemini API")
+	if InternalGetValueByPath(fromObject, []string{"mimeType"}) != nil {
+		return nil, fmt.Errorf("mimeType parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
-	if getValueByPath(fromObject, []string{"autoTruncate"}) != nil {
-		return nil, fmt.Errorf("autoTruncate parameter is not supported in Gemini API")
+	if InternalGetValueByPath(fromObject, []string{"autoTruncate"}) != nil {
+		return nil, fmt.Errorf("autoTruncate parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"documentOcr"}) != nil {
+		return nil, fmt.Errorf("documentOcr parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"audioTrackExtraction"}) != nil {
+		return nil, fmt.Errorf("audioTrackExtraction parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
 	return toObject, nil
 }
 
-func embedContentParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func embedContentConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromModel := getValueByPath(fromObject, []string{"model"})
+	var discriminatorTaskType any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorTaskType == nil {
+		discriminatorTaskType = "PREDICT"
+	}
+	if discriminatorTaskType.(string) == "PREDICT" {
+		fromTaskType := InternalGetValueByPath(fromObject, []string{"taskType"})
+		if fromTaskType != nil {
+			InternalSetValueByPath(parentObject, []string{"instances[]", "task_type"}, fromTaskType)
+		}
+	} else if discriminatorTaskType.(string) == "EMBED_CONTENT" {
+		fromTaskType := InternalGetValueByPath(fromObject, []string{"taskType"})
+		if fromTaskType != nil {
+			InternalSetValueByPath(parentObject, []string{"embedContentConfig", "taskType"}, fromTaskType)
+		}
+	} else if discriminatorTaskType.(string) == "BATCH_EMBED_CONTENTS" {
+		fromTaskType := InternalGetValueByPath(fromObject, []string{"taskType"})
+		if fromTaskType != nil {
+			InternalSetValueByPath(parentObject, []string{"requests[]", "embedContentConfig", "taskType"}, fromTaskType)
+		}
+	}
+
+	var discriminatorTitle any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorTitle == nil {
+		discriminatorTitle = "PREDICT"
+	}
+	if discriminatorTitle.(string) == "PREDICT" {
+		fromTitle := InternalGetValueByPath(fromObject, []string{"title"})
+		if fromTitle != nil {
+			InternalSetValueByPath(parentObject, []string{"instances[]", "title"}, fromTitle)
+		}
+	} else if discriminatorTitle.(string) == "EMBED_CONTENT" {
+		fromTitle := InternalGetValueByPath(fromObject, []string{"title"})
+		if fromTitle != nil {
+			InternalSetValueByPath(parentObject, []string{"embedContentConfig", "title"}, fromTitle)
+		}
+	} else if discriminatorTitle.(string) == "BATCH_EMBED_CONTENTS" {
+		fromTitle := InternalGetValueByPath(fromObject, []string{"title"})
+		if fromTitle != nil {
+			InternalSetValueByPath(parentObject, []string{"requests[]", "embedContentConfig", "title"}, fromTitle)
+		}
+	}
+
+	var discriminatorOutputDimensionality any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorOutputDimensionality == nil {
+		discriminatorOutputDimensionality = "PREDICT"
+	}
+	if discriminatorOutputDimensionality.(string) == "PREDICT" {
+		fromOutputDimensionality := InternalGetValueByPath(fromObject, []string{"outputDimensionality"})
+		if fromOutputDimensionality != nil {
+			InternalSetValueByPath(parentObject, []string{"parameters", "outputDimensionality"}, fromOutputDimensionality)
+		}
+	} else if discriminatorOutputDimensionality.(string) == "EMBED_CONTENT" {
+		fromOutputDimensionality := InternalGetValueByPath(fromObject, []string{"outputDimensionality"})
+		if fromOutputDimensionality != nil {
+			InternalSetValueByPath(parentObject, []string{"embedContentConfig", "outputDimensionality"}, fromOutputDimensionality)
+		}
+	} else if discriminatorOutputDimensionality.(string) == "BATCH_EMBED_CONTENTS" {
+		fromOutputDimensionality := InternalGetValueByPath(fromObject, []string{"outputDimensionality"})
+		if fromOutputDimensionality != nil {
+			InternalSetValueByPath(parentObject, []string{"requests[]", "embedContentConfig", "outputDimensionality"}, fromOutputDimensionality)
+		}
+	}
+
+	var discriminatorMimeType any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorMimeType == nil {
+		discriminatorMimeType = "PREDICT"
+	}
+	if discriminatorMimeType.(string) == "PREDICT" {
+		fromMimeType := InternalGetValueByPath(fromObject, []string{"mimeType"})
+		if fromMimeType != nil {
+			InternalSetValueByPath(parentObject, []string{"instances[]", "mimeType"}, fromMimeType)
+		}
+	}
+
+	var discriminatorAutoTruncate any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorAutoTruncate == nil {
+		discriminatorAutoTruncate = "PREDICT"
+	}
+	if discriminatorAutoTruncate.(string) == "PREDICT" {
+		fromAutoTruncate := InternalGetValueByPath(fromObject, []string{"autoTruncate"})
+		if fromAutoTruncate != nil {
+			InternalSetValueByPath(parentObject, []string{"parameters", "autoTruncate"}, fromAutoTruncate)
+		}
+	} else if discriminatorAutoTruncate.(string) == "EMBED_CONTENT" {
+		fromAutoTruncate := InternalGetValueByPath(fromObject, []string{"autoTruncate"})
+		if fromAutoTruncate != nil {
+			InternalSetValueByPath(parentObject, []string{"embedContentConfig", "autoTruncate"}, fromAutoTruncate)
+		}
+	} else if discriminatorAutoTruncate.(string) == "BATCH_EMBED_CONTENTS" {
+		fromAutoTruncate := InternalGetValueByPath(fromObject, []string{"autoTruncate"})
+		if fromAutoTruncate != nil {
+			InternalSetValueByPath(parentObject, []string{"requests[]", "embedContentConfig", "autoTruncate"}, fromAutoTruncate)
+		}
+	}
+
+	var discriminatorDocumentOcr any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorDocumentOcr == nil {
+		discriminatorDocumentOcr = "PREDICT"
+	}
+	if discriminatorDocumentOcr.(string) == "EMBED_CONTENT" {
+		fromDocumentOcr := InternalGetValueByPath(fromObject, []string{"documentOcr"})
+		if fromDocumentOcr != nil {
+			InternalSetValueByPath(parentObject, []string{"embedContentConfig", "documentOcr"}, fromDocumentOcr)
+		}
+	} else if discriminatorDocumentOcr.(string) == "BATCH_EMBED_CONTENTS" {
+		fromDocumentOcr := InternalGetValueByPath(fromObject, []string{"documentOcr"})
+		if fromDocumentOcr != nil {
+			InternalSetValueByPath(parentObject, []string{"requests[]", "embedContentConfig", "documentOcr"}, fromDocumentOcr)
+		}
+	}
+
+	var discriminatorAudioTrackExtraction any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorAudioTrackExtraction == nil {
+		discriminatorAudioTrackExtraction = "PREDICT"
+	}
+	if discriminatorAudioTrackExtraction.(string) == "EMBED_CONTENT" {
+		fromAudioTrackExtraction := InternalGetValueByPath(fromObject, []string{"audioTrackExtraction"})
+		if fromAudioTrackExtraction != nil {
+			InternalSetValueByPath(parentObject, []string{"embedContentConfig", "audioTrackExtraction"}, fromAudioTrackExtraction)
+		}
+	} else if discriminatorAudioTrackExtraction.(string) == "BATCH_EMBED_CONTENTS" {
+		fromAudioTrackExtraction := InternalGetValueByPath(fromObject, []string{"audioTrackExtraction"})
+		if fromAudioTrackExtraction != nil {
+			InternalSetValueByPath(parentObject, []string{"requests[]", "embedContentConfig", "audioTrackExtraction"}, fromAudioTrackExtraction)
+		}
+	}
+
+	return toObject, nil
+}
+
+func embedContentParametersPrivateToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
 	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
+		fromModel, err = InternalTModel(ac, fromModel)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
 	}
 
-	fromContents := getValueByPath(fromObject, []string{"contents"})
+	fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
 	if fromContents != nil {
-		fromContents, err = tContentsForEmbed(ac, fromContents)
+		fromContents, err = InternalTContentsForEmbed(ac, fromContents)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"requests[]", "content"}, fromContents)
+		InternalSetValueByPath(toObject, []string{"requests[]", "content"}, fromContents)
 	}
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = embedContentConfigToMldev(fromConfig.(map[string]any), toObject)
+	fromContent := InternalGetValueByPath(fromObject, []string{"content"})
+	if fromContent != nil {
+		_, err = InternalTContent(fromContent)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"config"}, fromConfig)
+		_, err = contentToMldev(fromContent.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"batchContents"}) != nil {
+		return nil, fmt.Errorf("batchContents parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = embedContentConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	setValueByPath(toObject, []string{"requests[]", "model"}, fromModel)
@@ -1009,4152 +892,3433 @@ func embedContentParametersToMldev(ac *apiClient, fromObject map[string]any, par
 	return toObject, nil
 }
 
-func generateImagesConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func embedContentParametersPrivateToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	if getValueByPath(fromObject, []string{"outputGcsUri"}) != nil {
-		return nil, fmt.Errorf("outputGcsUri parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"negativePrompt"}) != nil {
-		return nil, fmt.Errorf("negativePrompt parameter is not supported in Gemini API")
-	}
-
-	fromNumberOfImages := getValueByPath(fromObject, []string{"numberOfImages"})
-	if fromNumberOfImages != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
-	}
-
-	fromAspectRatio := getValueByPath(fromObject, []string{"aspectRatio"})
-	if fromAspectRatio != nil {
-		setValueByPath(parentObject, []string{"parameters", "aspectRatio"}, fromAspectRatio)
-	}
-
-	fromGuidanceScale := getValueByPath(fromObject, []string{"guidanceScale"})
-	if fromGuidanceScale != nil {
-		setValueByPath(parentObject, []string{"parameters", "guidanceScale"}, fromGuidanceScale)
-	}
-
-	if getValueByPath(fromObject, []string{"seed"}) != nil {
-		return nil, fmt.Errorf("seed parameter is not supported in Gemini API")
-	}
-
-	fromSafetyFilterLevel := getValueByPath(fromObject, []string{"safetyFilterLevel"})
-	if fromSafetyFilterLevel != nil {
-		setValueByPath(parentObject, []string{"parameters", "safetySetting"}, fromSafetyFilterLevel)
-	}
-
-	fromPersonGeneration := getValueByPath(fromObject, []string{"personGeneration"})
-	if fromPersonGeneration != nil {
-		setValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
-	}
-
-	fromIncludeSafetyAttributes := getValueByPath(fromObject, []string{"includeSafetyAttributes"})
-	if fromIncludeSafetyAttributes != nil {
-		setValueByPath(parentObject, []string{"parameters", "includeSafetyAttributes"}, fromIncludeSafetyAttributes)
-	}
-
-	fromIncludeRaiReason := getValueByPath(fromObject, []string{"includeRaiReason"})
-	if fromIncludeRaiReason != nil {
-		setValueByPath(parentObject, []string{"parameters", "includeRaiReason"}, fromIncludeRaiReason)
-	}
-
-	fromLanguage := getValueByPath(fromObject, []string{"language"})
-	if fromLanguage != nil {
-		setValueByPath(parentObject, []string{"parameters", "language"}, fromLanguage)
-	}
-
-	fromOutputMimeType := getValueByPath(fromObject, []string{"outputMimeType"})
-	if fromOutputMimeType != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
-	}
-
-	fromOutputCompressionQuality := getValueByPath(fromObject, []string{"outputCompressionQuality"})
-	if fromOutputCompressionQuality != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
-	}
-
-	if getValueByPath(fromObject, []string{"addWatermark"}) != nil {
-		return nil, fmt.Errorf("addWatermark parameter is not supported in Gemini API")
-	}
-
-	fromImageSize := getValueByPath(fromObject, []string{"imageSize"})
-	if fromImageSize != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleImageSize"}, fromImageSize)
-	}
-
-	if getValueByPath(fromObject, []string{"enhancePrompt"}) != nil {
-		return nil, fmt.Errorf("enhancePrompt parameter is not supported in Gemini API")
-	}
-
-	return toObject, nil
-}
-
-func generateImagesParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
 	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
+		fromModel, err = InternalTModel(ac, fromModel)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
 	}
 
-	fromPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromPrompt != nil {
-		setValueByPath(toObject, []string{"instances[0]", "prompt"}, fromPrompt)
+	var discriminatorContents any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorContents == nil {
+		discriminatorContents = "PREDICT"
+	}
+	if discriminatorContents.(string) == "PREDICT" {
+		fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
+		if fromContents != nil {
+			fromContents, err = InternalTContentsForEmbed(ac, fromContents)
+			if err != nil {
+				return nil, err
+			}
+
+			InternalSetValueByPath(toObject, []string{"instances[]", "content"}, fromContents)
+		}
 	}
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
+	var discriminatorContent any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorContent == nil {
+		discriminatorContent = "PREDICT"
+	}
+	if discriminatorContent.(string) == "EMBED_CONTENT" {
+		fromContent := InternalGetValueByPath(fromObject, []string{"content"})
+		if fromContent != nil {
+			fromContent, err = InternalTContent(fromContent)
+			if err != nil {
+				return nil, err
+			}
+
+			fromContent, err = contentToVertex(fromContent.(map[string]any), toObject, rootObject)
+			if err != nil {
+				return nil, err
+			}
+
+			InternalSetValueByPath(toObject, []string{"content"}, fromContent)
+		}
+	}
+
+	var discriminatorBatchContents any = InternalGetValueByPath(rootObject, []string{"embeddingApiType"})
+	if discriminatorBatchContents == nil {
+		discriminatorBatchContents = "PREDICT"
+	}
+	if discriminatorBatchContents.(string) == "BATCH_EMBED_CONTENTS" {
+		fromBatchContents := InternalGetValueByPath(fromObject, []string{"batchContents"})
+		if fromBatchContents != nil {
+			fromBatchContents, err = InternalTContents(fromBatchContents)
+			if err != nil {
+				return nil, err
+			}
+
+			fromBatchContents, err = InternalApplyConverterToSliceWithRoot(fromBatchContents.([]any), contentToVertex, rootObject)
+			if err != nil {
+				return nil, err
+			}
+
+			InternalSetValueByPath(toObject, []string{"requests[]", "content"}, fromBatchContents)
+		}
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
 	if fromConfig != nil {
-		fromConfig, err = generateImagesConfigToMldev(fromConfig.(map[string]any), toObject)
+		_, err = embedContentConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
 	}
 
 	return toObject, nil
 }
 
-func getModelParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func embedContentResponseFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromModel)
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
 	}
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
+	fromEmbeddings := InternalGetValueByPath(fromObject, []string{"embeddings"})
+	if fromEmbeddings != nil {
+		InternalSetValueByPath(toObject, []string{"embeddings"}, fromEmbeddings)
+	}
+
+	fromMetadata := InternalGetValueByPath(fromObject, []string{"metadata"})
+	if fromMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"metadata"}, fromMetadata)
+	}
+
+	fromUsageMetadata := InternalGetValueByPath(fromObject, []string{"usageMetadata"})
+	if fromUsageMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
 	}
 
 	return toObject, nil
 }
 
-func listModelsConfigToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func embedContentResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromPageSize := getValueByPath(fromObject, []string{"pageSize"})
-	if fromPageSize != nil {
-		setValueByPath(parentObject, []string{"_query", "pageSize"}, fromPageSize)
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
 	}
 
-	fromPageToken := getValueByPath(fromObject, []string{"pageToken"})
-	if fromPageToken != nil {
-		setValueByPath(parentObject, []string{"_query", "pageToken"}, fromPageToken)
-	}
-
-	fromFilter := getValueByPath(fromObject, []string{"filter"})
-	if fromFilter != nil {
-		setValueByPath(parentObject, []string{"_query", "filter"}, fromFilter)
-	}
-
-	fromQueryBase := getValueByPath(fromObject, []string{"queryBase"})
-	if fromQueryBase != nil {
-		fromQueryBase, err = tModelsURL(ac, fromQueryBase)
+	fromEmbeddings := InternalGetValueByPath(fromObject, []string{"predictions[]", "embeddings"})
+	if fromEmbeddings != nil {
+		fromEmbeddings, err = InternalApplyConverterToSliceWithRoot(fromEmbeddings.([]any), contentEmbeddingFromVertex, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"_url", "models_url"}, fromQueryBase)
+		InternalSetValueByPath(toObject, []string{"embeddings"}, fromEmbeddings)
+	}
+
+	fromMetadata := InternalGetValueByPath(fromObject, []string{"metadata"})
+	if fromMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"metadata"}, fromMetadata)
+	}
+
+	fromTruncated := InternalGetValueByPath(fromObject, []string{"truncated"})
+	if fromTruncated != nil {
+		InternalSetValueByPath(toObject, []string{"truncated"}, fromTruncated)
+	}
+
+	fromUsageMetadata := InternalGetValueByPath(fromObject, []string{"usageMetadata"})
+	if fromUsageMetadata != nil {
+		fromUsageMetadata, err = usageMetadataFromVertex(fromUsageMetadata.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
+	}
+
+	if rootObject != nil && getValueByPath(rootObject, []string{"embeddingApiType"}) != nil && getValueByPath(rootObject, []string{"embeddingApiType"}).(string) == "EMBED_CONTENT" {
+		embedding := getValueByPath(fromObject, []string{"embedding"})
+		usageMetadata := getValueByPath(fromObject, []string{"usageMetadata"})
+		truncated := getValueByPath(fromObject, []string{"truncated"})
+		if embedding != nil {
+			stats := make(map[string]any)
+			if um, ok := usageMetadata.(map[string]any); ok {
+				if ptc, ok := um["promptTokenCount"]; ok && ptc != nil {
+					stats["tokenCount"] = ptc
+					stats["token_count"] = ptc
+				}
+				if ptd, ok := um["promptTokensDetails"]; ok && ptd != nil {
+					stats["tokensDetails"] = ptd
+				}
+			}
+			if truncated != nil {
+				stats["truncated"] = truncated
+			}
+			embedding.(map[string]any)["statistics"] = stats
+			setValueByPath(toObject, []string{"embeddings"}, []any{embedding})
+		}
+	} else if rootObject != nil && getValueByPath(rootObject, []string{"embeddingApiType"}) != nil && getValueByPath(rootObject, []string{"embeddingApiType"}).(string) == "BATCH_EMBED_CONTENTS" {
+		embeddings := getValueByPath(fromObject, []string{"embeddings"})
+		if embeddingsSlice, ok := embeddings.([]any); ok {
+			converted, err := InternalApplyConverterToSliceWithRoot(embeddingsSlice, contentEmbeddingFromVertex, rootObject)
+			if err != nil {
+				return nil, err
+			}
+			setValueByPath(toObject, []string{"embeddings"}, converted)
+		}
 	}
 
 	return toObject, nil
 }
 
-func listModelsParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func endpointFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = listModelsConfigToMldev(ac, fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func updateModelConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(parentObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromDescription := getValueByPath(fromObject, []string{"description"})
-	if fromDescription != nil {
-		setValueByPath(parentObject, []string{"description"}, fromDescription)
-	}
-
-	fromDefaultCheckpointId := getValueByPath(fromObject, []string{"defaultCheckpointId"})
-	if fromDefaultCheckpointId != nil {
-		setValueByPath(parentObject, []string{"defaultCheckpointId"}, fromDefaultCheckpointId)
-	}
-
-	return toObject, nil
-}
-
-func updateModelParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromModel)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = updateModelConfigToMldev(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func deleteModelParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromModel)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func countTokensConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	if getValueByPath(fromObject, []string{"systemInstruction"}) != nil {
-		return nil, fmt.Errorf("systemInstruction parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"tools"}) != nil {
-		return nil, fmt.Errorf("tools parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"generationConfig"}) != nil {
-		return nil, fmt.Errorf("generationConfig parameter is not supported in Gemini API")
-	}
-
-	return toObject, nil
-}
-
-func countTokensParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromContents := getValueByPath(fromObject, []string{"contents"})
-	if fromContents != nil {
-		fromContents, err = tContents(fromContents)
-		if err != nil {
-			return nil, err
-		}
-
-		fromContents, err = applyConverterToSlice(fromContents.([]any), contentToMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"contents"}, fromContents)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = countTokensConfigToMldev(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func imageToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-	if getValueByPath(fromObject, []string{"gcsUri"}) != nil {
-		return nil, fmt.Errorf("gcsUri parameter is not supported in Gemini API")
-	}
-
-	fromImageBytes := getValueByPath(fromObject, []string{"imageBytes"})
-	if fromImageBytes != nil {
-		fromImageBytes, err = tBytes(fromImageBytes)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"bytesBase64Encoded"}, fromImageBytes)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func generateVideosSourceToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromPrompt != nil {
-		setValueByPath(parentObject, []string{"instances[0]", "prompt"}, fromPrompt)
-	}
-
-	fromImage := getValueByPath(fromObject, []string{"image"})
-	if fromImage != nil {
-		fromImage, err = imageToMldev(fromImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"instances[0]", "image"}, fromImage)
-	}
-
-	if getValueByPath(fromObject, []string{"video"}) != nil {
-		return nil, fmt.Errorf("video parameter is not supported in Gemini API")
-	}
-
-	return toObject, nil
-}
-
-func generateVideosConfigToMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromNumberOfVideos := getValueByPath(fromObject, []string{"numberOfVideos"})
-	if fromNumberOfVideos != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfVideos)
-	}
-
-	if getValueByPath(fromObject, []string{"outputGcsUri"}) != nil {
-		return nil, fmt.Errorf("outputGcsUri parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"fps"}) != nil {
-		return nil, fmt.Errorf("fps parameter is not supported in Gemini API")
-	}
-
-	fromDurationSeconds := getValueByPath(fromObject, []string{"durationSeconds"})
-	if fromDurationSeconds != nil {
-		setValueByPath(parentObject, []string{"parameters", "durationSeconds"}, fromDurationSeconds)
-	}
-
-	if getValueByPath(fromObject, []string{"seed"}) != nil {
-		return nil, fmt.Errorf("seed parameter is not supported in Gemini API")
-	}
-
-	fromAspectRatio := getValueByPath(fromObject, []string{"aspectRatio"})
-	if fromAspectRatio != nil {
-		setValueByPath(parentObject, []string{"parameters", "aspectRatio"}, fromAspectRatio)
-	}
-
-	if getValueByPath(fromObject, []string{"resolution"}) != nil {
-		return nil, fmt.Errorf("resolution parameter is not supported in Gemini API")
-	}
-
-	fromPersonGeneration := getValueByPath(fromObject, []string{"personGeneration"})
-	if fromPersonGeneration != nil {
-		setValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
-	}
-
-	if getValueByPath(fromObject, []string{"pubsubTopic"}) != nil {
-		return nil, fmt.Errorf("pubsubTopic parameter is not supported in Gemini API")
-	}
-
-	fromNegativePrompt := getValueByPath(fromObject, []string{"negativePrompt"})
-	if fromNegativePrompt != nil {
-		setValueByPath(parentObject, []string{"parameters", "negativePrompt"}, fromNegativePrompt)
-	}
-
-	fromEnhancePrompt := getValueByPath(fromObject, []string{"enhancePrompt"})
-	if fromEnhancePrompt != nil {
-		setValueByPath(parentObject, []string{"parameters", "enhancePrompt"}, fromEnhancePrompt)
-	}
-
-	if getValueByPath(fromObject, []string{"generateAudio"}) != nil {
-		return nil, fmt.Errorf("generateAudio parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"lastFrame"}) != nil {
-		return nil, fmt.Errorf("lastFrame parameter is not supported in Gemini API")
-	}
-
-	if getValueByPath(fromObject, []string{"compressionQuality"}) != nil {
-		return nil, fmt.Errorf("compressionQuality parameter is not supported in Gemini API")
-	}
-
-	return toObject, nil
-}
-
-func generateVideosParametersToMldev(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromPrompt != nil {
-		setValueByPath(toObject, []string{"instances[0]", "prompt"}, fromPrompt)
-	}
-
-	fromImage := getValueByPath(fromObject, []string{"image"})
-	if fromImage != nil {
-		fromImage, err = imageToMldev(fromImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"instances[0]", "image"}, fromImage)
-	}
-
-	if getValueByPath(fromObject, []string{"video"}) != nil {
-		return nil, fmt.Errorf("video parameter is not supported in Gemini API")
-	}
-
-	fromSource := getValueByPath(fromObject, []string{"source"})
-	if fromSource != nil {
-		fromSource, err = generateVideosSourceToMldev(fromSource.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromSource)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = generateVideosConfigToMldev(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func videoMetadataToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFps := getValueByPath(fromObject, []string{"fps"})
-	if fromFps != nil {
-		setValueByPath(toObject, []string{"fps"}, fromFps)
-	}
-
-	fromEndOffset := getValueByPath(fromObject, []string{"endOffset"})
-	if fromEndOffset != nil {
-		setValueByPath(toObject, []string{"endOffset"}, fromEndOffset)
-	}
-
-	fromStartOffset := getValueByPath(fromObject, []string{"startOffset"})
-	if fromStartOffset != nil {
-		setValueByPath(toObject, []string{"startOffset"}, fromStartOffset)
-	}
-
-	return toObject, nil
-}
-
-func blobToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(toObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromData := getValueByPath(fromObject, []string{"data"})
-	if fromData != nil {
-		setValueByPath(toObject, []string{"data"}, fromData)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func fileDataToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(toObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromFileUri := getValueByPath(fromObject, []string{"fileUri"})
-	if fromFileUri != nil {
-		setValueByPath(toObject, []string{"fileUri"}, fromFileUri)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func partToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVideoMetadata := getValueByPath(fromObject, []string{"videoMetadata"})
-	if fromVideoMetadata != nil {
-		fromVideoMetadata, err = videoMetadataToVertex(fromVideoMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"videoMetadata"}, fromVideoMetadata)
-	}
-
-	fromThought := getValueByPath(fromObject, []string{"thought"})
-	if fromThought != nil {
-		setValueByPath(toObject, []string{"thought"}, fromThought)
-	}
-
-	fromInlineData := getValueByPath(fromObject, []string{"inlineData"})
-	if fromInlineData != nil {
-		fromInlineData, err = blobToVertex(fromInlineData.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inlineData"}, fromInlineData)
-	}
-
-	fromFileData := getValueByPath(fromObject, []string{"fileData"})
-	if fromFileData != nil {
-		fromFileData, err = fileDataToVertex(fromFileData.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"fileData"}, fromFileData)
-	}
-
-	fromThoughtSignature := getValueByPath(fromObject, []string{"thoughtSignature"})
-	if fromThoughtSignature != nil {
-		setValueByPath(toObject, []string{"thoughtSignature"}, fromThoughtSignature)
-	}
-
-	fromCodeExecutionResult := getValueByPath(fromObject, []string{"codeExecutionResult"})
-	if fromCodeExecutionResult != nil {
-		setValueByPath(toObject, []string{"codeExecutionResult"}, fromCodeExecutionResult)
-	}
-
-	fromExecutableCode := getValueByPath(fromObject, []string{"executableCode"})
-	if fromExecutableCode != nil {
-		setValueByPath(toObject, []string{"executableCode"}, fromExecutableCode)
-	}
-
-	fromFunctionCall := getValueByPath(fromObject, []string{"functionCall"})
-	if fromFunctionCall != nil {
-		setValueByPath(toObject, []string{"functionCall"}, fromFunctionCall)
-	}
-
-	fromFunctionResponse := getValueByPath(fromObject, []string{"functionResponse"})
-	if fromFunctionResponse != nil {
-		setValueByPath(toObject, []string{"functionResponse"}, fromFunctionResponse)
-	}
-
-	fromText := getValueByPath(fromObject, []string{"text"})
-	if fromText != nil {
-		setValueByPath(toObject, []string{"text"}, fromText)
-	}
-
-	return toObject, nil
-}
-
-func contentToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromParts := getValueByPath(fromObject, []string{"parts"})
-	if fromParts != nil {
-		fromParts, err = applyConverterToSlice(fromParts.([]any), partToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"parts"}, fromParts)
-	}
-
-	fromRole := getValueByPath(fromObject, []string{"role"})
-	if fromRole != nil {
-		setValueByPath(toObject, []string{"role"}, fromRole)
-	}
-
-	return toObject, nil
-}
-
-func schemaToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromAnyOf := getValueByPath(fromObject, []string{"anyOf"})
-	if fromAnyOf != nil {
-		setValueByPath(toObject, []string{"anyOf"}, fromAnyOf)
-	}
-
-	fromDefault := getValueByPath(fromObject, []string{"default"})
-	if fromDefault != nil {
-		setValueByPath(toObject, []string{"default"}, fromDefault)
-	}
-
-	fromDescription := getValueByPath(fromObject, []string{"description"})
-	if fromDescription != nil {
-		setValueByPath(toObject, []string{"description"}, fromDescription)
-	}
-
-	fromEnum := getValueByPath(fromObject, []string{"enum"})
-	if fromEnum != nil {
-		setValueByPath(toObject, []string{"enum"}, fromEnum)
-	}
-
-	fromExample := getValueByPath(fromObject, []string{"example"})
-	if fromExample != nil {
-		setValueByPath(toObject, []string{"example"}, fromExample)
-	}
-
-	fromFormat := getValueByPath(fromObject, []string{"format"})
-	if fromFormat != nil {
-		setValueByPath(toObject, []string{"format"}, fromFormat)
-	}
-
-	fromItems := getValueByPath(fromObject, []string{"items"})
-	if fromItems != nil {
-		setValueByPath(toObject, []string{"items"}, fromItems)
-	}
-
-	fromMaxItems := getValueByPath(fromObject, []string{"maxItems"})
-	if fromMaxItems != nil {
-		setValueByPath(toObject, []string{"maxItems"}, fromMaxItems)
-	}
-
-	fromMaxLength := getValueByPath(fromObject, []string{"maxLength"})
-	if fromMaxLength != nil {
-		setValueByPath(toObject, []string{"maxLength"}, fromMaxLength)
-	}
-
-	fromMaxProperties := getValueByPath(fromObject, []string{"maxProperties"})
-	if fromMaxProperties != nil {
-		setValueByPath(toObject, []string{"maxProperties"}, fromMaxProperties)
-	}
-
-	fromMaximum := getValueByPath(fromObject, []string{"maximum"})
-	if fromMaximum != nil {
-		setValueByPath(toObject, []string{"maximum"}, fromMaximum)
-	}
-
-	fromMinItems := getValueByPath(fromObject, []string{"minItems"})
-	if fromMinItems != nil {
-		setValueByPath(toObject, []string{"minItems"}, fromMinItems)
-	}
-
-	fromMinLength := getValueByPath(fromObject, []string{"minLength"})
-	if fromMinLength != nil {
-		setValueByPath(toObject, []string{"minLength"}, fromMinLength)
-	}
-
-	fromMinProperties := getValueByPath(fromObject, []string{"minProperties"})
-	if fromMinProperties != nil {
-		setValueByPath(toObject, []string{"minProperties"}, fromMinProperties)
-	}
-
-	fromMinimum := getValueByPath(fromObject, []string{"minimum"})
-	if fromMinimum != nil {
-		setValueByPath(toObject, []string{"minimum"}, fromMinimum)
-	}
-
-	fromNullable := getValueByPath(fromObject, []string{"nullable"})
-	if fromNullable != nil {
-		setValueByPath(toObject, []string{"nullable"}, fromNullable)
-	}
-
-	fromPattern := getValueByPath(fromObject, []string{"pattern"})
-	if fromPattern != nil {
-		setValueByPath(toObject, []string{"pattern"}, fromPattern)
-	}
-
-	fromProperties := getValueByPath(fromObject, []string{"properties"})
-	if fromProperties != nil {
-		setValueByPath(toObject, []string{"properties"}, fromProperties)
-	}
-
-	fromPropertyOrdering := getValueByPath(fromObject, []string{"propertyOrdering"})
-	if fromPropertyOrdering != nil {
-		setValueByPath(toObject, []string{"propertyOrdering"}, fromPropertyOrdering)
-	}
-
-	fromRequired := getValueByPath(fromObject, []string{"required"})
-	if fromRequired != nil {
-		setValueByPath(toObject, []string{"required"}, fromRequired)
-	}
-
-	fromTitle := getValueByPath(fromObject, []string{"title"})
-	if fromTitle != nil {
-		setValueByPath(toObject, []string{"title"}, fromTitle)
-	}
-
-	fromType := getValueByPath(fromObject, []string{"type"})
-	if fromType != nil {
-		setValueByPath(toObject, []string{"type"}, fromType)
-	}
-
-	return toObject, nil
-}
-
-func modelSelectionConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFeatureSelectionPreference := getValueByPath(fromObject, []string{"featureSelectionPreference"})
-	if fromFeatureSelectionPreference != nil {
-		setValueByPath(toObject, []string{"featureSelectionPreference"}, fromFeatureSelectionPreference)
-	}
-
-	return toObject, nil
-}
-
-func safetySettingToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromMethod := getValueByPath(fromObject, []string{"method"})
-	if fromMethod != nil {
-		setValueByPath(toObject, []string{"method"}, fromMethod)
-	}
-
-	fromCategory := getValueByPath(fromObject, []string{"category"})
-	if fromCategory != nil {
-		setValueByPath(toObject, []string{"category"}, fromCategory)
-	}
-
-	fromThreshold := getValueByPath(fromObject, []string{"threshold"})
-	if fromThreshold != nil {
-		setValueByPath(toObject, []string{"threshold"}, fromThreshold)
-	}
-
-	return toObject, nil
-}
-
-func functionDeclarationToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-	if getValueByPath(fromObject, []string{"behavior"}) != nil {
-		return nil, fmt.Errorf("behavior parameter is not supported in Vertex AI")
-	}
-
-	fromDescription := getValueByPath(fromObject, []string{"description"})
-	if fromDescription != nil {
-		setValueByPath(toObject, []string{"description"}, fromDescription)
-	}
-
-	fromName := getValueByPath(fromObject, []string{"name"})
+	fromName := InternalGetValueByPath(fromObject, []string{"endpoint"})
 	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
 	}
 
-	fromParameters := getValueByPath(fromObject, []string{"parameters"})
-	if fromParameters != nil {
-		setValueByPath(toObject, []string{"parameters"}, fromParameters)
-	}
-
-	fromParametersJsonSchema := getValueByPath(fromObject, []string{"parametersJsonSchema"})
-	if fromParametersJsonSchema != nil {
-		setValueByPath(toObject, []string{"parametersJsonSchema"}, fromParametersJsonSchema)
-	}
-
-	fromResponse := getValueByPath(fromObject, []string{"response"})
-	if fromResponse != nil {
-		setValueByPath(toObject, []string{"response"}, fromResponse)
-	}
-
-	fromResponseJsonSchema := getValueByPath(fromObject, []string{"responseJsonSchema"})
-	if fromResponseJsonSchema != nil {
-		setValueByPath(toObject, []string{"responseJsonSchema"}, fromResponseJsonSchema)
+	fromDeployedModelId := InternalGetValueByPath(fromObject, []string{"deployedModelId"})
+	if fromDeployedModelId != nil {
+		InternalSetValueByPath(toObject, []string{"deployedModelId"}, fromDeployedModelId)
 	}
 
 	return toObject, nil
 }
 
-func intervalToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func functionCallToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromStartTime := getValueByPath(fromObject, []string{"startTime"})
-	if fromStartTime != nil {
-		setValueByPath(toObject, []string{"startTime"}, fromStartTime)
+	fromId := InternalGetValueByPath(fromObject, []string{"id"})
+	if fromId != nil {
+		InternalSetValueByPath(toObject, []string{"id"}, fromId)
 	}
 
-	fromEndTime := getValueByPath(fromObject, []string{"endTime"})
-	if fromEndTime != nil {
-		setValueByPath(toObject, []string{"endTime"}, fromEndTime)
+	fromArgs := InternalGetValueByPath(fromObject, []string{"args"})
+	if fromArgs != nil {
+		InternalSetValueByPath(toObject, []string{"args"}, fromArgs)
+	}
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"partialArgs"}) != nil {
+		return nil, fmt.Errorf("partialArgs parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"willContinue"}) != nil {
+		return nil, fmt.Errorf("willContinue parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
 	return toObject, nil
 }
 
-func googleSearchToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func functionCallingConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromTimeRangeFilter := getValueByPath(fromObject, []string{"timeRangeFilter"})
-	if fromTimeRangeFilter != nil {
-		fromTimeRangeFilter, err = intervalToVertex(fromTimeRangeFilter.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"timeRangeFilter"}, fromTimeRangeFilter)
-	}
-
-	fromExcludeDomains := getValueByPath(fromObject, []string{"excludeDomains"})
-	if fromExcludeDomains != nil {
-		setValueByPath(toObject, []string{"excludeDomains"}, fromExcludeDomains)
-	}
-
-	return toObject, nil
-}
-
-func dynamicRetrievalConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromMode := getValueByPath(fromObject, []string{"mode"})
-	if fromMode != nil {
-		setValueByPath(toObject, []string{"mode"}, fromMode)
-	}
-
-	fromDynamicThreshold := getValueByPath(fromObject, []string{"dynamicThreshold"})
-	if fromDynamicThreshold != nil {
-		setValueByPath(toObject, []string{"dynamicThreshold"}, fromDynamicThreshold)
-	}
-
-	return toObject, nil
-}
-
-func googleSearchRetrievalToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDynamicRetrievalConfig := getValueByPath(fromObject, []string{"dynamicRetrievalConfig"})
-	if fromDynamicRetrievalConfig != nil {
-		fromDynamicRetrievalConfig, err = dynamicRetrievalConfigToVertex(fromDynamicRetrievalConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"dynamicRetrievalConfig"}, fromDynamicRetrievalConfig)
-	}
-
-	return toObject, nil
-}
-
-func enterpriseWebSearchToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromExcludeDomains := getValueByPath(fromObject, []string{"excludeDomains"})
-	if fromExcludeDomains != nil {
-		setValueByPath(toObject, []string{"excludeDomains"}, fromExcludeDomains)
-	}
-
-	return toObject, nil
-}
-
-func apiKeyConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromApiKeyString := getValueByPath(fromObject, []string{"apiKeyString"})
-	if fromApiKeyString != nil {
-		setValueByPath(toObject, []string{"apiKeyString"}, fromApiKeyString)
-	}
-
-	return toObject, nil
-}
-
-func authConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromApiKeyConfig := getValueByPath(fromObject, []string{"apiKeyConfig"})
-	if fromApiKeyConfig != nil {
-		fromApiKeyConfig, err = apiKeyConfigToVertex(fromApiKeyConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"apiKeyConfig"}, fromApiKeyConfig)
-	}
-
-	fromAuthType := getValueByPath(fromObject, []string{"authType"})
-	if fromAuthType != nil {
-		setValueByPath(toObject, []string{"authType"}, fromAuthType)
-	}
-
-	fromGoogleServiceAccountConfig := getValueByPath(fromObject, []string{"googleServiceAccountConfig"})
-	if fromGoogleServiceAccountConfig != nil {
-		setValueByPath(toObject, []string{"googleServiceAccountConfig"}, fromGoogleServiceAccountConfig)
-	}
-
-	fromHttpBasicAuthConfig := getValueByPath(fromObject, []string{"httpBasicAuthConfig"})
-	if fromHttpBasicAuthConfig != nil {
-		setValueByPath(toObject, []string{"httpBasicAuthConfig"}, fromHttpBasicAuthConfig)
-	}
-
-	fromOauthConfig := getValueByPath(fromObject, []string{"oauthConfig"})
-	if fromOauthConfig != nil {
-		setValueByPath(toObject, []string{"oauthConfig"}, fromOauthConfig)
-	}
-
-	fromOidcConfig := getValueByPath(fromObject, []string{"oidcConfig"})
-	if fromOidcConfig != nil {
-		setValueByPath(toObject, []string{"oidcConfig"}, fromOidcConfig)
-	}
-
-	return toObject, nil
-}
-
-func googleMapsToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromAuthConfig := getValueByPath(fromObject, []string{"authConfig"})
-	if fromAuthConfig != nil {
-		fromAuthConfig, err = authConfigToVertex(fromAuthConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"authConfig"}, fromAuthConfig)
-	}
-
-	return toObject, nil
-}
-
-func urlContextToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func toolComputerUseToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromEnvironment := getValueByPath(fromObject, []string{"environment"})
-	if fromEnvironment != nil {
-		setValueByPath(toObject, []string{"environment"}, fromEnvironment)
-	}
-
-	return toObject, nil
-}
-
-func toolToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFunctionDeclarations := getValueByPath(fromObject, []string{"functionDeclarations"})
-	if fromFunctionDeclarations != nil {
-		fromFunctionDeclarations, err = applyConverterToSlice(fromFunctionDeclarations.([]any), functionDeclarationToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"functionDeclarations"}, fromFunctionDeclarations)
-	}
-
-	fromRetrieval := getValueByPath(fromObject, []string{"retrieval"})
-	if fromRetrieval != nil {
-		setValueByPath(toObject, []string{"retrieval"}, fromRetrieval)
-	}
-
-	fromGoogleSearch := getValueByPath(fromObject, []string{"googleSearch"})
-	if fromGoogleSearch != nil {
-		fromGoogleSearch, err = googleSearchToVertex(fromGoogleSearch.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"googleSearch"}, fromGoogleSearch)
-	}
-
-	fromGoogleSearchRetrieval := getValueByPath(fromObject, []string{"googleSearchRetrieval"})
-	if fromGoogleSearchRetrieval != nil {
-		fromGoogleSearchRetrieval, err = googleSearchRetrievalToVertex(fromGoogleSearchRetrieval.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"googleSearchRetrieval"}, fromGoogleSearchRetrieval)
-	}
-
-	fromEnterpriseWebSearch := getValueByPath(fromObject, []string{"enterpriseWebSearch"})
-	if fromEnterpriseWebSearch != nil {
-		fromEnterpriseWebSearch, err = enterpriseWebSearchToVertex(fromEnterpriseWebSearch.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"enterpriseWebSearch"}, fromEnterpriseWebSearch)
-	}
-
-	fromGoogleMaps := getValueByPath(fromObject, []string{"googleMaps"})
-	if fromGoogleMaps != nil {
-		fromGoogleMaps, err = googleMapsToVertex(fromGoogleMaps.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"googleMaps"}, fromGoogleMaps)
-	}
-
-	fromUrlContext := getValueByPath(fromObject, []string{"urlContext"})
-	if fromUrlContext != nil {
-		fromUrlContext, err = urlContextToVertex(fromUrlContext.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"urlContext"}, fromUrlContext)
-	}
-
-	fromComputerUse := getValueByPath(fromObject, []string{"computerUse"})
-	if fromComputerUse != nil {
-		fromComputerUse, err = toolComputerUseToVertex(fromComputerUse.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"computerUse"}, fromComputerUse)
-	}
-
-	fromCodeExecution := getValueByPath(fromObject, []string{"codeExecution"})
-	if fromCodeExecution != nil {
-		setValueByPath(toObject, []string{"codeExecution"}, fromCodeExecution)
-	}
-
-	return toObject, nil
-}
-
-func functionCallingConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromMode := getValueByPath(fromObject, []string{"mode"})
-	if fromMode != nil {
-		setValueByPath(toObject, []string{"mode"}, fromMode)
-	}
-
-	fromAllowedFunctionNames := getValueByPath(fromObject, []string{"allowedFunctionNames"})
+	fromAllowedFunctionNames := InternalGetValueByPath(fromObject, []string{"allowedFunctionNames"})
 	if fromAllowedFunctionNames != nil {
-		setValueByPath(toObject, []string{"allowedFunctionNames"}, fromAllowedFunctionNames)
+		InternalSetValueByPath(toObject, []string{"allowedFunctionNames"}, fromAllowedFunctionNames)
+	}
+
+	fromMode := InternalGetValueByPath(fromObject, []string{"mode"})
+	if fromMode != nil {
+		InternalSetValueByPath(toObject, []string{"mode"}, fromMode)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"streamFunctionCallArguments"}) != nil {
+		return nil, fmt.Errorf("streamFunctionCallArguments parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
 	return toObject, nil
 }
 
-func latLngToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func generateContentConfigToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromLatitude := getValueByPath(fromObject, []string{"latitude"})
-	if fromLatitude != nil {
-		setValueByPath(toObject, []string{"latitude"}, fromLatitude)
-	}
-
-	fromLongitude := getValueByPath(fromObject, []string{"longitude"})
-	if fromLongitude != nil {
-		setValueByPath(toObject, []string{"longitude"}, fromLongitude)
-	}
-
-	return toObject, nil
-}
-
-func retrievalConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromLatLng := getValueByPath(fromObject, []string{"latLng"})
-	if fromLatLng != nil {
-		fromLatLng, err = latLngToVertex(fromLatLng.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"latLng"}, fromLatLng)
-	}
-
-	fromLanguageCode := getValueByPath(fromObject, []string{"languageCode"})
-	if fromLanguageCode != nil {
-		setValueByPath(toObject, []string{"languageCode"}, fromLanguageCode)
-	}
-
-	return toObject, nil
-}
-
-func toolConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFunctionCallingConfig := getValueByPath(fromObject, []string{"functionCallingConfig"})
-	if fromFunctionCallingConfig != nil {
-		fromFunctionCallingConfig, err = functionCallingConfigToVertex(fromFunctionCallingConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"functionCallingConfig"}, fromFunctionCallingConfig)
-	}
-
-	fromRetrievalConfig := getValueByPath(fromObject, []string{"retrievalConfig"})
-	if fromRetrievalConfig != nil {
-		fromRetrievalConfig, err = retrievalConfigToVertex(fromRetrievalConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"retrievalConfig"}, fromRetrievalConfig)
-	}
-
-	return toObject, nil
-}
-
-func prebuiltVoiceConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVoiceName := getValueByPath(fromObject, []string{"voiceName"})
-	if fromVoiceName != nil {
-		setValueByPath(toObject, []string{"voiceName"}, fromVoiceName)
-	}
-
-	return toObject, nil
-}
-
-func voiceConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPrebuiltVoiceConfig := getValueByPath(fromObject, []string{"prebuiltVoiceConfig"})
-	if fromPrebuiltVoiceConfig != nil {
-		fromPrebuiltVoiceConfig, err = prebuiltVoiceConfigToVertex(fromPrebuiltVoiceConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"prebuiltVoiceConfig"}, fromPrebuiltVoiceConfig)
-	}
-
-	return toObject, nil
-}
-
-func speechConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVoiceConfig := getValueByPath(fromObject, []string{"voiceConfig"})
-	if fromVoiceConfig != nil {
-		fromVoiceConfig, err = voiceConfigToVertex(fromVoiceConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"voiceConfig"}, fromVoiceConfig)
-	}
-
-	if getValueByPath(fromObject, []string{"multiSpeakerVoiceConfig"}) != nil {
-		return nil, fmt.Errorf("multiSpeakerVoiceConfig parameter is not supported in Vertex AI")
-	}
-
-	fromLanguageCode := getValueByPath(fromObject, []string{"languageCode"})
-	if fromLanguageCode != nil {
-		setValueByPath(toObject, []string{"languageCode"}, fromLanguageCode)
-	}
-
-	return toObject, nil
-}
-
-func thinkingConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromIncludeThoughts := getValueByPath(fromObject, []string{"includeThoughts"})
-	if fromIncludeThoughts != nil {
-		setValueByPath(toObject, []string{"includeThoughts"}, fromIncludeThoughts)
-	}
-
-	fromThinkingBudget := getValueByPath(fromObject, []string{"thinkingBudget"})
-	if fromThinkingBudget != nil {
-		setValueByPath(toObject, []string{"thinkingBudget"}, fromThinkingBudget)
-	}
-
-	return toObject, nil
-}
-
-func generateContentConfigToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSystemInstruction := getValueByPath(fromObject, []string{"systemInstruction"})
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
 	if fromSystemInstruction != nil {
-		fromSystemInstruction, err = tContent(fromSystemInstruction)
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
 		if err != nil {
 			return nil, err
 		}
 
-		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject)
+		fromSystemInstruction, err = contentToMldev(fromSystemInstruction.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"systemInstruction"}, fromSystemInstruction)
+		InternalSetValueByPath(parentObject, []string{"systemInstruction"}, fromSystemInstruction)
 	}
 
-	fromTemperature := getValueByPath(fromObject, []string{"temperature"})
+	fromTemperature := InternalGetValueByPath(fromObject, []string{"temperature"})
 	if fromTemperature != nil {
-		setValueByPath(toObject, []string{"temperature"}, fromTemperature)
+		InternalSetValueByPath(toObject, []string{"temperature"}, fromTemperature)
 	}
 
-	fromTopP := getValueByPath(fromObject, []string{"topP"})
+	fromTopP := InternalGetValueByPath(fromObject, []string{"topP"})
 	if fromTopP != nil {
-		setValueByPath(toObject, []string{"topP"}, fromTopP)
+		InternalSetValueByPath(toObject, []string{"topP"}, fromTopP)
 	}
 
-	fromTopK := getValueByPath(fromObject, []string{"topK"})
+	fromTopK := InternalGetValueByPath(fromObject, []string{"topK"})
 	if fromTopK != nil {
-		setValueByPath(toObject, []string{"topK"}, fromTopK)
+		InternalSetValueByPath(toObject, []string{"topK"}, fromTopK)
 	}
 
-	fromCandidateCount := getValueByPath(fromObject, []string{"candidateCount"})
+	fromCandidateCount := InternalGetValueByPath(fromObject, []string{"candidateCount"})
 	if fromCandidateCount != nil {
-		setValueByPath(toObject, []string{"candidateCount"}, fromCandidateCount)
+		InternalSetValueByPath(toObject, []string{"candidateCount"}, fromCandidateCount)
 	}
 
-	fromMaxOutputTokens := getValueByPath(fromObject, []string{"maxOutputTokens"})
+	fromMaxOutputTokens := InternalGetValueByPath(fromObject, []string{"maxOutputTokens"})
 	if fromMaxOutputTokens != nil {
-		setValueByPath(toObject, []string{"maxOutputTokens"}, fromMaxOutputTokens)
+		InternalSetValueByPath(toObject, []string{"maxOutputTokens"}, fromMaxOutputTokens)
 	}
 
-	fromStopSequences := getValueByPath(fromObject, []string{"stopSequences"})
+	fromStopSequences := InternalGetValueByPath(fromObject, []string{"stopSequences"})
 	if fromStopSequences != nil {
-		setValueByPath(toObject, []string{"stopSequences"}, fromStopSequences)
+		InternalSetValueByPath(toObject, []string{"stopSequences"}, fromStopSequences)
 	}
 
-	fromResponseLogprobs := getValueByPath(fromObject, []string{"responseLogprobs"})
+	fromResponseLogprobs := InternalGetValueByPath(fromObject, []string{"responseLogprobs"})
 	if fromResponseLogprobs != nil {
-		setValueByPath(toObject, []string{"responseLogprobs"}, fromResponseLogprobs)
+		InternalSetValueByPath(toObject, []string{"responseLogprobs"}, fromResponseLogprobs)
 	}
 
-	fromLogprobs := getValueByPath(fromObject, []string{"logprobs"})
+	fromLogprobs := InternalGetValueByPath(fromObject, []string{"logprobs"})
 	if fromLogprobs != nil {
-		setValueByPath(toObject, []string{"logprobs"}, fromLogprobs)
+		InternalSetValueByPath(toObject, []string{"logprobs"}, fromLogprobs)
 	}
 
-	fromPresencePenalty := getValueByPath(fromObject, []string{"presencePenalty"})
+	fromPresencePenalty := InternalGetValueByPath(fromObject, []string{"presencePenalty"})
 	if fromPresencePenalty != nil {
-		setValueByPath(toObject, []string{"presencePenalty"}, fromPresencePenalty)
+		InternalSetValueByPath(toObject, []string{"presencePenalty"}, fromPresencePenalty)
 	}
 
-	fromFrequencyPenalty := getValueByPath(fromObject, []string{"frequencyPenalty"})
+	fromFrequencyPenalty := InternalGetValueByPath(fromObject, []string{"frequencyPenalty"})
 	if fromFrequencyPenalty != nil {
-		setValueByPath(toObject, []string{"frequencyPenalty"}, fromFrequencyPenalty)
+		InternalSetValueByPath(toObject, []string{"frequencyPenalty"}, fromFrequencyPenalty)
 	}
 
-	fromSeed := getValueByPath(fromObject, []string{"seed"})
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
 	if fromSeed != nil {
-		setValueByPath(toObject, []string{"seed"}, fromSeed)
+		InternalSetValueByPath(toObject, []string{"seed"}, fromSeed)
 	}
 
-	fromResponseMimeType := getValueByPath(fromObject, []string{"responseMimeType"})
+	fromResponseMimeType := InternalGetValueByPath(fromObject, []string{"responseMimeType"})
 	if fromResponseMimeType != nil {
-		setValueByPath(toObject, []string{"responseMimeType"}, fromResponseMimeType)
+		InternalSetValueByPath(toObject, []string{"responseMimeType"}, fromResponseMimeType)
 	}
 
-	fromResponseSchema := getValueByPath(fromObject, []string{"responseSchema"})
+	fromResponseSchema := InternalGetValueByPath(fromObject, []string{"responseSchema"})
 	if fromResponseSchema != nil {
-		fromResponseSchema, err = tSchema(fromResponseSchema)
+		fromResponseSchema, err = InternalTSchema(fromResponseSchema)
 		if err != nil {
 			return nil, err
 		}
 
-		fromResponseSchema, err = schemaToVertex(fromResponseSchema.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"responseSchema"}, fromResponseSchema)
+		InternalSetValueByPath(toObject, []string{"responseSchema"}, fromResponseSchema)
 	}
 
-	fromResponseJsonSchema := getValueByPath(fromObject, []string{"responseJsonSchema"})
+	fromResponseJsonSchema := InternalGetValueByPath(fromObject, []string{"responseJsonSchema"})
 	if fromResponseJsonSchema != nil {
-		setValueByPath(toObject, []string{"responseJsonSchema"}, fromResponseJsonSchema)
-	}
-
-	fromRoutingConfig := getValueByPath(fromObject, []string{"routingConfig"})
-	if fromRoutingConfig != nil {
-		setValueByPath(toObject, []string{"routingConfig"}, fromRoutingConfig)
-	}
-
-	fromModelSelectionConfig := getValueByPath(fromObject, []string{"modelSelectionConfig"})
-	if fromModelSelectionConfig != nil {
-		fromModelSelectionConfig, err = modelSelectionConfigToVertex(fromModelSelectionConfig.(map[string]any), toObject)
+		fromResponseJsonSchema, err = InternalTJsonSchema(fromResponseJsonSchema)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"modelConfig"}, fromModelSelectionConfig)
+		InternalSetValueByPath(toObject, []string{"responseJsonSchema"}, fromResponseJsonSchema)
 	}
 
-	fromSafetySettings := getValueByPath(fromObject, []string{"safetySettings"})
+	if InternalGetValueByPath(fromObject, []string{"routingConfig"}) != nil {
+		return nil, fmt.Errorf("routingConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"modelSelectionConfig"}) != nil {
+		return nil, fmt.Errorf("modelSelectionConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromSafetySettings := InternalGetValueByPath(fromObject, []string{"safetySettings"})
 	if fromSafetySettings != nil {
-		fromSafetySettings, err = applyConverterToSlice(fromSafetySettings.([]any), safetySettingToVertex)
+		fromSafetySettings, err = InternalApplyConverterToSliceWithRoot(fromSafetySettings.([]any), safetySettingToMldev, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"safetySettings"}, fromSafetySettings)
+		InternalSetValueByPath(parentObject, []string{"safetySettings"}, fromSafetySettings)
 	}
 
-	fromTools := getValueByPath(fromObject, []string{"tools"})
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
 	if fromTools != nil {
 		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
 		if err != nil {
 			return nil, err
 		}
 
-		fromTools, err = tTools(fromTools)
+		fromTools, err = InternalTTools(fromTools)
 		if err != nil {
 			return nil, err
 		}
 
-		fromTools, err = applyConverterToSlice(fromTools.([]any), toolToVertex)
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToMldev, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"tools"}, fromTools)
+		InternalSetValueByPath(parentObject, []string{"tools"}, fromTools)
 	}
 
-	fromToolConfig := getValueByPath(fromObject, []string{"toolConfig"})
+	fromToolConfig := InternalGetValueByPath(fromObject, []string{"toolConfig"})
 	if fromToolConfig != nil {
-		fromToolConfig, err = toolConfigToVertex(fromToolConfig.(map[string]any), toObject)
+		fromToolConfig, err = toolConfigToMldev(fromToolConfig.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"toolConfig"}, fromToolConfig)
+		InternalSetValueByPath(parentObject, []string{"toolConfig"}, fromToolConfig)
 	}
 
-	fromLabels := getValueByPath(fromObject, []string{"labels"})
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
 	if fromLabels != nil {
-		setValueByPath(parentObject, []string{"labels"}, fromLabels)
+		InternalSetValueByPath(parentObject, []string{"labels"}, fromLabels)
 	}
 
-	fromCachedContent := getValueByPath(fromObject, []string{"cachedContent"})
+	fromCachedContent := InternalGetValueByPath(fromObject, []string{"cachedContent"})
 	if fromCachedContent != nil {
-		fromCachedContent, err = tCachedContentName(ac, fromCachedContent)
+		fromCachedContent, err = InternalTCachedContentName(ac, fromCachedContent)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"cachedContent"}, fromCachedContent)
+		InternalSetValueByPath(parentObject, []string{"cachedContent"}, fromCachedContent)
 	}
 
-	fromResponseModalities := getValueByPath(fromObject, []string{"responseModalities"})
+	fromResponseModalities := InternalGetValueByPath(fromObject, []string{"responseModalities"})
 	if fromResponseModalities != nil {
-		setValueByPath(toObject, []string{"responseModalities"}, fromResponseModalities)
+		InternalSetValueByPath(toObject, []string{"responseModalities"}, fromResponseModalities)
 	}
 
-	fromMediaResolution := getValueByPath(fromObject, []string{"mediaResolution"})
+	fromMediaResolution := InternalGetValueByPath(fromObject, []string{"mediaResolution"})
 	if fromMediaResolution != nil {
-		setValueByPath(toObject, []string{"mediaResolution"}, fromMediaResolution)
+		InternalSetValueByPath(toObject, []string{"mediaResolution"}, fromMediaResolution)
 	}
 
-	fromSpeechConfig := getValueByPath(fromObject, []string{"speechConfig"})
+	fromSpeechConfig := InternalGetValueByPath(fromObject, []string{"speechConfig"})
 	if fromSpeechConfig != nil {
-		fromSpeechConfig, err = tSpeechConfig(fromSpeechConfig)
+		fromSpeechConfig, err = InternalTSpeechConfig(fromSpeechConfig)
 		if err != nil {
 			return nil, err
 		}
 
-		fromSpeechConfig, err = speechConfigToVertex(fromSpeechConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"speechConfig"}, fromSpeechConfig)
+		InternalSetValueByPath(toObject, []string{"speechConfig"}, fromSpeechConfig)
 	}
 
-	fromAudioTimestamp := getValueByPath(fromObject, []string{"audioTimestamp"})
-	if fromAudioTimestamp != nil {
-		setValueByPath(toObject, []string{"audioTimestamp"}, fromAudioTimestamp)
+	if InternalGetValueByPath(fromObject, []string{"audioTimestamp"}) != nil {
+		return nil, fmt.Errorf("audioTimestamp parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
 	}
 
-	fromThinkingConfig := getValueByPath(fromObject, []string{"thinkingConfig"})
+	fromThinkingConfig := InternalGetValueByPath(fromObject, []string{"thinkingConfig"})
 	if fromThinkingConfig != nil {
-		fromThinkingConfig, err = thinkingConfigToVertex(fromThinkingConfig.(map[string]any), toObject)
+		InternalSetValueByPath(toObject, []string{"thinkingConfig"}, fromThinkingConfig)
+	}
+
+	fromImageConfig := InternalGetValueByPath(fromObject, []string{"imageConfig"})
+	if fromImageConfig != nil {
+		fromImageConfig, err = imageConfigToMldev(fromImageConfig.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"thinkingConfig"}, fromThinkingConfig)
+		InternalSetValueByPath(toObject, []string{"imageConfig"}, fromImageConfig)
+	}
+
+	fromEnableEnhancedCivicAnswers := InternalGetValueByPath(fromObject, []string{"enableEnhancedCivicAnswers"})
+	if fromEnableEnhancedCivicAnswers != nil {
+		InternalSetValueByPath(toObject, []string{"enableEnhancedCivicAnswers"}, fromEnableEnhancedCivicAnswers)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"modelArmorConfig"}) != nil {
+		return nil, fmt.Errorf("modelArmorConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromServiceTier := InternalGetValueByPath(fromObject, []string{"serviceTier"})
+	if fromServiceTier != nil {
+		InternalSetValueByPath(parentObject, []string{"serviceTier"}, fromServiceTier)
+	}
+
+	fromAudioTranscriptionConfig := InternalGetValueByPath(fromObject, []string{"audioTranscriptionConfig"})
+	if fromAudioTranscriptionConfig != nil {
+		InternalSetValueByPath(toObject, []string{"audioTranscriptionConfig"}, fromAudioTranscriptionConfig)
+	}
+
+	fromContinuationToken := InternalGetValueByPath(fromObject, []string{"continuationToken"})
+	if fromContinuationToken != nil {
+		InternalSetValueByPath(parentObject, []string{"continuationToken"}, fromContinuationToken)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"generationOutputConfig"}) != nil {
+		return nil, fmt.Errorf("generationOutputConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromStore := InternalGetValueByPath(fromObject, []string{"store"})
+	if fromStore != nil {
+		InternalSetValueByPath(parentObject, []string{"store"}, fromStore)
+	}
+
+	fromCacheControl := InternalGetValueByPath(fromObject, []string{"cacheControl"})
+	if fromCacheControl != nil {
+		InternalSetValueByPath(parentObject, []string{"cacheControl"}, fromCacheControl)
 	}
 
 	return toObject, nil
 }
 
-func generateContentParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func generateContentConfigToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromContents := getValueByPath(fromObject, []string{"contents"})
-	if fromContents != nil {
-		fromContents, err = tContents(fromContents)
-		if err != nil {
-			return nil, err
-		}
-
-		fromContents, err = applyConverterToSlice(fromContents.([]any), contentToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"contents"}, fromContents)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = generateContentConfigToVertex(ac, fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"generationConfig"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func embedContentConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTaskType := getValueByPath(fromObject, []string{"taskType"})
-	if fromTaskType != nil {
-		setValueByPath(parentObject, []string{"instances[]", "task_type"}, fromTaskType)
-	}
-
-	fromTitle := getValueByPath(fromObject, []string{"title"})
-	if fromTitle != nil {
-		setValueByPath(parentObject, []string{"instances[]", "title"}, fromTitle)
-	}
-
-	fromOutputDimensionality := getValueByPath(fromObject, []string{"outputDimensionality"})
-	if fromOutputDimensionality != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputDimensionality"}, fromOutputDimensionality)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(parentObject, []string{"instances[]", "mimeType"}, fromMimeType)
-	}
-
-	fromAutoTruncate := getValueByPath(fromObject, []string{"autoTruncate"})
-	if fromAutoTruncate != nil {
-		setValueByPath(parentObject, []string{"parameters", "autoTruncate"}, fromAutoTruncate)
-	}
-
-	return toObject, nil
-}
-
-func embedContentParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromContents := getValueByPath(fromObject, []string{"contents"})
-	if fromContents != nil {
-		fromContents, err = tContentsForEmbed(ac, fromContents)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"instances[]", "content"}, fromContents)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = embedContentConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func generateImagesConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromOutputGcsUri := getValueByPath(fromObject, []string{"outputGcsUri"})
-	if fromOutputGcsUri != nil {
-		setValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
-	}
-
-	fromNegativePrompt := getValueByPath(fromObject, []string{"negativePrompt"})
-	if fromNegativePrompt != nil {
-		setValueByPath(parentObject, []string{"parameters", "negativePrompt"}, fromNegativePrompt)
-	}
-
-	fromNumberOfImages := getValueByPath(fromObject, []string{"numberOfImages"})
-	if fromNumberOfImages != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
-	}
-
-	fromAspectRatio := getValueByPath(fromObject, []string{"aspectRatio"})
-	if fromAspectRatio != nil {
-		setValueByPath(parentObject, []string{"parameters", "aspectRatio"}, fromAspectRatio)
-	}
-
-	fromGuidanceScale := getValueByPath(fromObject, []string{"guidanceScale"})
-	if fromGuidanceScale != nil {
-		setValueByPath(parentObject, []string{"parameters", "guidanceScale"}, fromGuidanceScale)
-	}
-
-	fromSeed := getValueByPath(fromObject, []string{"seed"})
-	if fromSeed != nil {
-		setValueByPath(parentObject, []string{"parameters", "seed"}, fromSeed)
-	}
-
-	fromSafetyFilterLevel := getValueByPath(fromObject, []string{"safetyFilterLevel"})
-	if fromSafetyFilterLevel != nil {
-		setValueByPath(parentObject, []string{"parameters", "safetySetting"}, fromSafetyFilterLevel)
-	}
-
-	fromPersonGeneration := getValueByPath(fromObject, []string{"personGeneration"})
-	if fromPersonGeneration != nil {
-		setValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
-	}
-
-	fromIncludeSafetyAttributes := getValueByPath(fromObject, []string{"includeSafetyAttributes"})
-	if fromIncludeSafetyAttributes != nil {
-		setValueByPath(parentObject, []string{"parameters", "includeSafetyAttributes"}, fromIncludeSafetyAttributes)
-	}
-
-	fromIncludeRaiReason := getValueByPath(fromObject, []string{"includeRaiReason"})
-	if fromIncludeRaiReason != nil {
-		setValueByPath(parentObject, []string{"parameters", "includeRaiReason"}, fromIncludeRaiReason)
-	}
-
-	fromLanguage := getValueByPath(fromObject, []string{"language"})
-	if fromLanguage != nil {
-		setValueByPath(parentObject, []string{"parameters", "language"}, fromLanguage)
-	}
-
-	fromOutputMimeType := getValueByPath(fromObject, []string{"outputMimeType"})
-	if fromOutputMimeType != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
-	}
-
-	fromOutputCompressionQuality := getValueByPath(fromObject, []string{"outputCompressionQuality"})
-	if fromOutputCompressionQuality != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
-	}
-
-	fromAddWatermark := getValueByPath(fromObject, []string{"addWatermark"})
-	if fromAddWatermark != nil {
-		setValueByPath(parentObject, []string{"parameters", "addWatermark"}, fromAddWatermark)
-	}
-
-	fromImageSize := getValueByPath(fromObject, []string{"imageSize"})
-	if fromImageSize != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleImageSize"}, fromImageSize)
-	}
-
-	fromEnhancePrompt := getValueByPath(fromObject, []string{"enhancePrompt"})
-	if fromEnhancePrompt != nil {
-		setValueByPath(parentObject, []string{"parameters", "enhancePrompt"}, fromEnhancePrompt)
-	}
-
-	return toObject, nil
-}
-
-func generateImagesParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromPrompt != nil {
-		setValueByPath(toObject, []string{"instances[0]", "prompt"}, fromPrompt)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = generateImagesConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func imageToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromGcsUri := getValueByPath(fromObject, []string{"gcsUri"})
-	if fromGcsUri != nil {
-		setValueByPath(toObject, []string{"gcsUri"}, fromGcsUri)
-	}
-
-	fromImageBytes := getValueByPath(fromObject, []string{"imageBytes"})
-	if fromImageBytes != nil {
-		fromImageBytes, err = tBytes(fromImageBytes)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"bytesBase64Encoded"}, fromImageBytes)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func maskReferenceConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromMaskMode := getValueByPath(fromObject, []string{"maskMode"})
-	if fromMaskMode != nil {
-		setValueByPath(toObject, []string{"maskMode"}, fromMaskMode)
-	}
-
-	fromSegmentationClasses := getValueByPath(fromObject, []string{"segmentationClasses"})
-	if fromSegmentationClasses != nil {
-		setValueByPath(toObject, []string{"maskClasses"}, fromSegmentationClasses)
-	}
-
-	fromMaskDilation := getValueByPath(fromObject, []string{"maskDilation"})
-	if fromMaskDilation != nil {
-		setValueByPath(toObject, []string{"dilation"}, fromMaskDilation)
-	}
-
-	return toObject, nil
-}
-
-func controlReferenceConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromControlType := getValueByPath(fromObject, []string{"controlType"})
-	if fromControlType != nil {
-		setValueByPath(toObject, []string{"controlType"}, fromControlType)
-	}
-
-	fromEnableControlImageComputation := getValueByPath(fromObject, []string{"enableControlImageComputation"})
-	if fromEnableControlImageComputation != nil {
-		setValueByPath(toObject, []string{"computeControl"}, fromEnableControlImageComputation)
-	}
-
-	return toObject, nil
-}
-
-func styleReferenceConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromStyleDescription := getValueByPath(fromObject, []string{"styleDescription"})
-	if fromStyleDescription != nil {
-		setValueByPath(toObject, []string{"styleDescription"}, fromStyleDescription)
-	}
-
-	return toObject, nil
-}
-
-func subjectReferenceConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSubjectType := getValueByPath(fromObject, []string{"subjectType"})
-	if fromSubjectType != nil {
-		setValueByPath(toObject, []string{"subjectType"}, fromSubjectType)
-	}
-
-	fromSubjectDescription := getValueByPath(fromObject, []string{"subjectDescription"})
-	if fromSubjectDescription != nil {
-		setValueByPath(toObject, []string{"subjectDescription"}, fromSubjectDescription)
-	}
-
-	return toObject, nil
-}
-
-func referenceImageAPIToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromReferenceImage := getValueByPath(fromObject, []string{"referenceImage"})
-	if fromReferenceImage != nil {
-		fromReferenceImage, err = imageToVertex(fromReferenceImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"referenceImage"}, fromReferenceImage)
-	}
-
-	fromReferenceId := getValueByPath(fromObject, []string{"referenceId"})
-	if fromReferenceId != nil {
-		setValueByPath(toObject, []string{"referenceId"}, fromReferenceId)
-	}
-
-	fromReferenceType := getValueByPath(fromObject, []string{"referenceType"})
-	if fromReferenceType != nil {
-		setValueByPath(toObject, []string{"referenceType"}, fromReferenceType)
-	}
-
-	fromMaskImageConfig := getValueByPath(fromObject, []string{"maskImageConfig"})
-	if fromMaskImageConfig != nil {
-		fromMaskImageConfig, err = maskReferenceConfigToVertex(fromMaskImageConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"maskImageConfig"}, fromMaskImageConfig)
-	}
-
-	fromControlImageConfig := getValueByPath(fromObject, []string{"controlImageConfig"})
-	if fromControlImageConfig != nil {
-		fromControlImageConfig, err = controlReferenceConfigToVertex(fromControlImageConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"controlImageConfig"}, fromControlImageConfig)
-	}
-
-	fromStyleImageConfig := getValueByPath(fromObject, []string{"styleImageConfig"})
-	if fromStyleImageConfig != nil {
-		fromStyleImageConfig, err = styleReferenceConfigToVertex(fromStyleImageConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"styleImageConfig"}, fromStyleImageConfig)
-	}
-
-	fromSubjectImageConfig := getValueByPath(fromObject, []string{"subjectImageConfig"})
-	if fromSubjectImageConfig != nil {
-		fromSubjectImageConfig, err = subjectReferenceConfigToVertex(fromSubjectImageConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"subjectImageConfig"}, fromSubjectImageConfig)
-	}
-
-	return toObject, nil
-}
-
-func editImageConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromOutputGcsUri := getValueByPath(fromObject, []string{"outputGcsUri"})
-	if fromOutputGcsUri != nil {
-		setValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
-	}
-
-	fromNegativePrompt := getValueByPath(fromObject, []string{"negativePrompt"})
-	if fromNegativePrompt != nil {
-		setValueByPath(parentObject, []string{"parameters", "negativePrompt"}, fromNegativePrompt)
-	}
-
-	fromNumberOfImages := getValueByPath(fromObject, []string{"numberOfImages"})
-	if fromNumberOfImages != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
-	}
-
-	fromAspectRatio := getValueByPath(fromObject, []string{"aspectRatio"})
-	if fromAspectRatio != nil {
-		setValueByPath(parentObject, []string{"parameters", "aspectRatio"}, fromAspectRatio)
-	}
-
-	fromGuidanceScale := getValueByPath(fromObject, []string{"guidanceScale"})
-	if fromGuidanceScale != nil {
-		setValueByPath(parentObject, []string{"parameters", "guidanceScale"}, fromGuidanceScale)
-	}
-
-	fromSeed := getValueByPath(fromObject, []string{"seed"})
-	if fromSeed != nil {
-		setValueByPath(parentObject, []string{"parameters", "seed"}, fromSeed)
-	}
-
-	fromSafetyFilterLevel := getValueByPath(fromObject, []string{"safetyFilterLevel"})
-	if fromSafetyFilterLevel != nil {
-		setValueByPath(parentObject, []string{"parameters", "safetySetting"}, fromSafetyFilterLevel)
-	}
-
-	fromPersonGeneration := getValueByPath(fromObject, []string{"personGeneration"})
-	if fromPersonGeneration != nil {
-		setValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
-	}
-
-	fromIncludeSafetyAttributes := getValueByPath(fromObject, []string{"includeSafetyAttributes"})
-	if fromIncludeSafetyAttributes != nil {
-		setValueByPath(parentObject, []string{"parameters", "includeSafetyAttributes"}, fromIncludeSafetyAttributes)
-	}
-
-	fromIncludeRaiReason := getValueByPath(fromObject, []string{"includeRaiReason"})
-	if fromIncludeRaiReason != nil {
-		setValueByPath(parentObject, []string{"parameters", "includeRaiReason"}, fromIncludeRaiReason)
-	}
-
-	fromLanguage := getValueByPath(fromObject, []string{"language"})
-	if fromLanguage != nil {
-		setValueByPath(parentObject, []string{"parameters", "language"}, fromLanguage)
-	}
-
-	fromOutputMimeType := getValueByPath(fromObject, []string{"outputMimeType"})
-	if fromOutputMimeType != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
-	}
-
-	fromOutputCompressionQuality := getValueByPath(fromObject, []string{"outputCompressionQuality"})
-	if fromOutputCompressionQuality != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
-	}
-
-	fromAddWatermark := getValueByPath(fromObject, []string{"addWatermark"})
-	if fromAddWatermark != nil {
-		setValueByPath(parentObject, []string{"parameters", "addWatermark"}, fromAddWatermark)
-	}
-
-	fromEditMode := getValueByPath(fromObject, []string{"editMode"})
-	if fromEditMode != nil {
-		setValueByPath(parentObject, []string{"parameters", "editMode"}, fromEditMode)
-	}
-
-	fromBaseSteps := getValueByPath(fromObject, []string{"baseSteps"})
-	if fromBaseSteps != nil {
-		setValueByPath(parentObject, []string{"parameters", "editConfig", "baseSteps"}, fromBaseSteps)
-	}
-
-	return toObject, nil
-}
-
-func editImageParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromPrompt != nil {
-		setValueByPath(toObject, []string{"instances[0]", "prompt"}, fromPrompt)
-	}
-
-	fromReferenceImages := getValueByPath(fromObject, []string{"referenceImages"})
-	if fromReferenceImages != nil {
-		fromReferenceImages, err = applyConverterToSlice(fromReferenceImages.([]any), referenceImageAPIToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"instances[0]", "referenceImages"}, fromReferenceImages)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = editImageConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func upscaleImageAPIConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromIncludeRaiReason := getValueByPath(fromObject, []string{"includeRaiReason"})
-	if fromIncludeRaiReason != nil {
-		setValueByPath(parentObject, []string{"parameters", "includeRaiReason"}, fromIncludeRaiReason)
-	}
-
-	fromOutputMimeType := getValueByPath(fromObject, []string{"outputMimeType"})
-	if fromOutputMimeType != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
-	}
-
-	fromOutputCompressionQuality := getValueByPath(fromObject, []string{"outputCompressionQuality"})
-	if fromOutputCompressionQuality != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
-	}
-
-	fromEnhanceInputImage := getValueByPath(fromObject, []string{"enhanceInputImage"})
-	if fromEnhanceInputImage != nil {
-		setValueByPath(parentObject, []string{"parameters", "upscaleConfig", "enhanceInputImage"}, fromEnhanceInputImage)
-	}
-
-	fromImagePreservationFactor := getValueByPath(fromObject, []string{"imagePreservationFactor"})
-	if fromImagePreservationFactor != nil {
-		setValueByPath(parentObject, []string{"parameters", "upscaleConfig", "imagePreservationFactor"}, fromImagePreservationFactor)
-	}
-
-	fromNumberOfImages := getValueByPath(fromObject, []string{"numberOfImages"})
-	if fromNumberOfImages != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
-	}
-
-	fromMode := getValueByPath(fromObject, []string{"mode"})
-	if fromMode != nil {
-		setValueByPath(parentObject, []string{"parameters", "mode"}, fromMode)
-	}
-
-	return toObject, nil
-}
-
-func upscaleImageAPIParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromImage := getValueByPath(fromObject, []string{"image"})
-	if fromImage != nil {
-		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"instances[0]", "image"}, fromImage)
-	}
-
-	fromUpscaleFactor := getValueByPath(fromObject, []string{"upscaleFactor"})
-	if fromUpscaleFactor != nil {
-		setValueByPath(toObject, []string{"parameters", "upscaleConfig", "upscaleFactor"}, fromUpscaleFactor)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = upscaleImageAPIConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func productImageToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromProductImage := getValueByPath(fromObject, []string{"productImage"})
-	if fromProductImage != nil {
-		fromProductImage, err = imageToVertex(fromProductImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"image"}, fromProductImage)
-	}
-
-	return toObject, nil
-}
-
-func recontextImageSourceToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromPrompt != nil {
-		setValueByPath(parentObject, []string{"instances[0]", "prompt"}, fromPrompt)
-	}
-
-	fromPersonImage := getValueByPath(fromObject, []string{"personImage"})
-	if fromPersonImage != nil {
-		fromPersonImage, err = imageToVertex(fromPersonImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"instances[0]", "personImage", "image"}, fromPersonImage)
-	}
-
-	fromProductImages := getValueByPath(fromObject, []string{"productImages"})
-	if fromProductImages != nil {
-		fromProductImages, err = applyConverterToSlice(fromProductImages.([]any), productImageToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"instances[0]", "productImages"}, fromProductImages)
-	}
-
-	return toObject, nil
-}
-
-func recontextImageConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromNumberOfImages := getValueByPath(fromObject, []string{"numberOfImages"})
-	if fromNumberOfImages != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
-	}
-
-	fromBaseSteps := getValueByPath(fromObject, []string{"baseSteps"})
-	if fromBaseSteps != nil {
-		setValueByPath(parentObject, []string{"parameters", "editConfig", "baseSteps"}, fromBaseSteps)
-	}
-
-	fromOutputGcsUri := getValueByPath(fromObject, []string{"outputGcsUri"})
-	if fromOutputGcsUri != nil {
-		setValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
-	}
-
-	fromSeed := getValueByPath(fromObject, []string{"seed"})
-	if fromSeed != nil {
-		setValueByPath(parentObject, []string{"parameters", "seed"}, fromSeed)
-	}
-
-	fromSafetyFilterLevel := getValueByPath(fromObject, []string{"safetyFilterLevel"})
-	if fromSafetyFilterLevel != nil {
-		setValueByPath(parentObject, []string{"parameters", "safetySetting"}, fromSafetyFilterLevel)
-	}
-
-	fromPersonGeneration := getValueByPath(fromObject, []string{"personGeneration"})
-	if fromPersonGeneration != nil {
-		setValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
-	}
-
-	fromOutputMimeType := getValueByPath(fromObject, []string{"outputMimeType"})
-	if fromOutputMimeType != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
-	}
-
-	fromOutputCompressionQuality := getValueByPath(fromObject, []string{"outputCompressionQuality"})
-	if fromOutputCompressionQuality != nil {
-		setValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
-	}
-
-	fromEnhancePrompt := getValueByPath(fromObject, []string{"enhancePrompt"})
-	if fromEnhancePrompt != nil {
-		setValueByPath(parentObject, []string{"parameters", "enhancePrompt"}, fromEnhancePrompt)
-	}
-
-	return toObject, nil
-}
-
-func recontextImageParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromSource := getValueByPath(fromObject, []string{"source"})
-	if fromSource != nil {
-		fromSource, err = recontextImageSourceToVertex(fromSource.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromSource)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = recontextImageConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func getModelParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromModel)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func listModelsConfigToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPageSize := getValueByPath(fromObject, []string{"pageSize"})
-	if fromPageSize != nil {
-		setValueByPath(parentObject, []string{"_query", "pageSize"}, fromPageSize)
-	}
-
-	fromPageToken := getValueByPath(fromObject, []string{"pageToken"})
-	if fromPageToken != nil {
-		setValueByPath(parentObject, []string{"_query", "pageToken"}, fromPageToken)
-	}
-
-	fromFilter := getValueByPath(fromObject, []string{"filter"})
-	if fromFilter != nil {
-		setValueByPath(parentObject, []string{"_query", "filter"}, fromFilter)
-	}
-
-	fromQueryBase := getValueByPath(fromObject, []string{"queryBase"})
-	if fromQueryBase != nil {
-		fromQueryBase, err = tModelsURL(ac, fromQueryBase)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"_url", "models_url"}, fromQueryBase)
-	}
-
-	return toObject, nil
-}
-
-func listModelsParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = listModelsConfigToVertex(ac, fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func updateModelConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(parentObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromDescription := getValueByPath(fromObject, []string{"description"})
-	if fromDescription != nil {
-		setValueByPath(parentObject, []string{"description"}, fromDescription)
-	}
-
-	fromDefaultCheckpointId := getValueByPath(fromObject, []string{"defaultCheckpointId"})
-	if fromDefaultCheckpointId != nil {
-		setValueByPath(parentObject, []string{"defaultCheckpointId"}, fromDefaultCheckpointId)
-	}
-
-	return toObject, nil
-}
-
-func updateModelParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = updateModelConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func deleteModelParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "name"}, fromModel)
-	}
-
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func countTokensConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSystemInstruction := getValueByPath(fromObject, []string{"systemInstruction"})
+	fromSystemInstruction := InternalGetValueByPath(fromObject, []string{"systemInstruction"})
 	if fromSystemInstruction != nil {
-		fromSystemInstruction, err = tContent(fromSystemInstruction)
+		fromSystemInstruction, err = InternalTContent(fromSystemInstruction)
 		if err != nil {
 			return nil, err
 		}
 
-		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject)
+		fromSystemInstruction, err = contentToVertex(fromSystemInstruction.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"systemInstruction"}, fromSystemInstruction)
+		InternalSetValueByPath(parentObject, []string{"systemInstruction"}, fromSystemInstruction)
 	}
 
-	fromTools := getValueByPath(fromObject, []string{"tools"})
-	if fromTools != nil {
-		fromTools, err = applyConverterToSlice(fromTools.([]any), toolToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"tools"}, fromTools)
+	fromTemperature := InternalGetValueByPath(fromObject, []string{"temperature"})
+	if fromTemperature != nil {
+		InternalSetValueByPath(toObject, []string{"temperature"}, fromTemperature)
 	}
 
-	fromGenerationConfig := getValueByPath(fromObject, []string{"generationConfig"})
-	if fromGenerationConfig != nil {
-		setValueByPath(parentObject, []string{"generationConfig"}, fromGenerationConfig)
+	fromTopP := InternalGetValueByPath(fromObject, []string{"topP"})
+	if fromTopP != nil {
+		InternalSetValueByPath(toObject, []string{"topP"}, fromTopP)
 	}
 
-	return toObject, nil
-}
-
-func countTokensParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	fromTopK := InternalGetValueByPath(fromObject, []string{"topK"})
+	if fromTopK != nil {
+		InternalSetValueByPath(toObject, []string{"topK"}, fromTopK)
 	}
 
-	fromContents := getValueByPath(fromObject, []string{"contents"})
-	if fromContents != nil {
-		fromContents, err = tContents(fromContents)
-		if err != nil {
-			return nil, err
-		}
-
-		fromContents, err = applyConverterToSlice(fromContents.([]any), contentToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"contents"}, fromContents)
+	fromCandidateCount := InternalGetValueByPath(fromObject, []string{"candidateCount"})
+	if fromCandidateCount != nil {
+		InternalSetValueByPath(toObject, []string{"candidateCount"}, fromCandidateCount)
 	}
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = countTokensConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
+	fromMaxOutputTokens := InternalGetValueByPath(fromObject, []string{"maxOutputTokens"})
+	if fromMaxOutputTokens != nil {
+		InternalSetValueByPath(toObject, []string{"maxOutputTokens"}, fromMaxOutputTokens)
 	}
 
-	return toObject, nil
-}
-
-func computeTokensParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	fromStopSequences := InternalGetValueByPath(fromObject, []string{"stopSequences"})
+	if fromStopSequences != nil {
+		InternalSetValueByPath(toObject, []string{"stopSequences"}, fromStopSequences)
 	}
 
-	fromContents := getValueByPath(fromObject, []string{"contents"})
-	if fromContents != nil {
-		fromContents, err = tContents(fromContents)
-		if err != nil {
-			return nil, err
-		}
-
-		fromContents, err = applyConverterToSlice(fromContents.([]any), contentToVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"contents"}, fromContents)
+	fromResponseLogprobs := InternalGetValueByPath(fromObject, []string{"responseLogprobs"})
+	if fromResponseLogprobs != nil {
+		InternalSetValueByPath(toObject, []string{"responseLogprobs"}, fromResponseLogprobs)
 	}
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		setValueByPath(toObject, []string{"config"}, fromConfig)
+	fromLogprobs := InternalGetValueByPath(fromObject, []string{"logprobs"})
+	if fromLogprobs != nil {
+		InternalSetValueByPath(toObject, []string{"logprobs"}, fromLogprobs)
 	}
 
-	return toObject, nil
-}
-
-func videoToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromUri := getValueByPath(fromObject, []string{"uri"})
-	if fromUri != nil {
-		setValueByPath(toObject, []string{"gcsUri"}, fromUri)
+	fromPresencePenalty := InternalGetValueByPath(fromObject, []string{"presencePenalty"})
+	if fromPresencePenalty != nil {
+		InternalSetValueByPath(toObject, []string{"presencePenalty"}, fromPresencePenalty)
 	}
 
-	fromVideoBytes := getValueByPath(fromObject, []string{"videoBytes"})
-	if fromVideoBytes != nil {
-		fromVideoBytes, err = tBytes(fromVideoBytes)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"bytesBase64Encoded"}, fromVideoBytes)
+	fromFrequencyPenalty := InternalGetValueByPath(fromObject, []string{"frequencyPenalty"})
+	if fromFrequencyPenalty != nil {
+		InternalSetValueByPath(toObject, []string{"frequencyPenalty"}, fromFrequencyPenalty)
 	}
 
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func generateVideosSourceToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromPrompt != nil {
-		setValueByPath(parentObject, []string{"instances[0]", "prompt"}, fromPrompt)
-	}
-
-	fromImage := getValueByPath(fromObject, []string{"image"})
-	if fromImage != nil {
-		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"instances[0]", "image"}, fromImage)
-	}
-
-	fromVideo := getValueByPath(fromObject, []string{"video"})
-	if fromVideo != nil {
-		fromVideo, err = videoToVertex(fromVideo.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(parentObject, []string{"instances[0]", "video"}, fromVideo)
-	}
-
-	return toObject, nil
-}
-
-func generateVideosConfigToVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromNumberOfVideos := getValueByPath(fromObject, []string{"numberOfVideos"})
-	if fromNumberOfVideos != nil {
-		setValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfVideos)
-	}
-
-	fromOutputGcsUri := getValueByPath(fromObject, []string{"outputGcsUri"})
-	if fromOutputGcsUri != nil {
-		setValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
-	}
-
-	fromFps := getValueByPath(fromObject, []string{"fps"})
-	if fromFps != nil {
-		setValueByPath(parentObject, []string{"parameters", "fps"}, fromFps)
-	}
-
-	fromDurationSeconds := getValueByPath(fromObject, []string{"durationSeconds"})
-	if fromDurationSeconds != nil {
-		setValueByPath(parentObject, []string{"parameters", "durationSeconds"}, fromDurationSeconds)
-	}
-
-	fromSeed := getValueByPath(fromObject, []string{"seed"})
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
 	if fromSeed != nil {
-		setValueByPath(parentObject, []string{"parameters", "seed"}, fromSeed)
+		InternalSetValueByPath(toObject, []string{"seed"}, fromSeed)
 	}
 
-	fromAspectRatio := getValueByPath(fromObject, []string{"aspectRatio"})
-	if fromAspectRatio != nil {
-		setValueByPath(parentObject, []string{"parameters", "aspectRatio"}, fromAspectRatio)
+	fromResponseMimeType := InternalGetValueByPath(fromObject, []string{"responseMimeType"})
+	if fromResponseMimeType != nil {
+		InternalSetValueByPath(toObject, []string{"responseMimeType"}, fromResponseMimeType)
 	}
 
-	fromResolution := getValueByPath(fromObject, []string{"resolution"})
-	if fromResolution != nil {
-		setValueByPath(parentObject, []string{"parameters", "resolution"}, fromResolution)
-	}
-
-	fromPersonGeneration := getValueByPath(fromObject, []string{"personGeneration"})
-	if fromPersonGeneration != nil {
-		setValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
-	}
-
-	fromPubsubTopic := getValueByPath(fromObject, []string{"pubsubTopic"})
-	if fromPubsubTopic != nil {
-		setValueByPath(parentObject, []string{"parameters", "pubsubTopic"}, fromPubsubTopic)
-	}
-
-	fromNegativePrompt := getValueByPath(fromObject, []string{"negativePrompt"})
-	if fromNegativePrompt != nil {
-		setValueByPath(parentObject, []string{"parameters", "negativePrompt"}, fromNegativePrompt)
-	}
-
-	fromEnhancePrompt := getValueByPath(fromObject, []string{"enhancePrompt"})
-	if fromEnhancePrompt != nil {
-		setValueByPath(parentObject, []string{"parameters", "enhancePrompt"}, fromEnhancePrompt)
-	}
-
-	fromGenerateAudio := getValueByPath(fromObject, []string{"generateAudio"})
-	if fromGenerateAudio != nil {
-		setValueByPath(parentObject, []string{"parameters", "generateAudio"}, fromGenerateAudio)
-	}
-
-	fromLastFrame := getValueByPath(fromObject, []string{"lastFrame"})
-	if fromLastFrame != nil {
-		fromLastFrame, err = imageToVertex(fromLastFrame.(map[string]any), toObject)
+	fromResponseSchema := InternalGetValueByPath(fromObject, []string{"responseSchema"})
+	if fromResponseSchema != nil {
+		fromResponseSchema, err = InternalTSchema(fromResponseSchema)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(parentObject, []string{"instances[0]", "lastFrame"}, fromLastFrame)
+		InternalSetValueByPath(toObject, []string{"responseSchema"}, fromResponseSchema)
 	}
 
-	fromCompressionQuality := getValueByPath(fromObject, []string{"compressionQuality"})
-	if fromCompressionQuality != nil {
-		setValueByPath(parentObject, []string{"parameters", "compressionQuality"}, fromCompressionQuality)
-	}
-
-	return toObject, nil
-}
-
-func generateVideosParametersToVertex(ac *apiClient, fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromModel := getValueByPath(fromObject, []string{"model"})
-	if fromModel != nil {
-		fromModel, err = tModel(ac, fromModel)
+	fromResponseJsonSchema := InternalGetValueByPath(fromObject, []string{"responseJsonSchema"})
+	if fromResponseJsonSchema != nil {
+		fromResponseJsonSchema, err = InternalTJsonSchema(fromResponseJsonSchema)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"_url", "model"}, fromModel)
+		InternalSetValueByPath(toObject, []string{"responseJsonSchema"}, fromResponseJsonSchema)
 	}
 
-	fromPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromPrompt != nil {
-		setValueByPath(toObject, []string{"instances[0]", "prompt"}, fromPrompt)
+	fromRoutingConfig := InternalGetValueByPath(fromObject, []string{"routingConfig"})
+	if fromRoutingConfig != nil {
+		InternalSetValueByPath(toObject, []string{"routingConfig"}, fromRoutingConfig)
 	}
 
-	fromImage := getValueByPath(fromObject, []string{"image"})
-	if fromImage != nil {
-		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject)
+	fromModelSelectionConfig := InternalGetValueByPath(fromObject, []string{"modelSelectionConfig"})
+	if fromModelSelectionConfig != nil {
+		InternalSetValueByPath(toObject, []string{"modelConfig"}, fromModelSelectionConfig)
+	}
+
+	fromSafetySettings := InternalGetValueByPath(fromObject, []string{"safetySettings"})
+	if fromSafetySettings != nil {
+		InternalSetValueByPath(parentObject, []string{"safetySettings"}, fromSafetySettings)
+	}
+
+	fromTools := InternalGetValueByPath(fromObject, []string{"tools"})
+	if fromTools != nil {
+		fromTools, err = applyItemTransformerToSlice(fromTools.([]any), tTool)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"instances[0]", "image"}, fromImage)
-	}
-
-	fromVideo := getValueByPath(fromObject, []string{"video"})
-	if fromVideo != nil {
-		fromVideo, err = videoToVertex(fromVideo.(map[string]any), toObject)
+		fromTools, err = InternalTTools(fromTools)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"instances[0]", "video"}, fromVideo)
-	}
-
-	fromSource := getValueByPath(fromObject, []string{"source"})
-	if fromSource != nil {
-		fromSource, err = generateVideosSourceToVertex(fromSource.(map[string]any), toObject)
+		fromTools, err = InternalApplyConverterToSliceWithRoot(fromTools.([]any), toolToVertex, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"config"}, fromSource)
+		InternalSetValueByPath(parentObject, []string{"tools"}, fromTools)
 	}
 
-	fromConfig := getValueByPath(fromObject, []string{"config"})
-	if fromConfig != nil {
-		fromConfig, err = generateVideosConfigToVertex(fromConfig.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"config"}, fromConfig)
-	}
-
-	return toObject, nil
-}
-
-func videoMetadataFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFps := getValueByPath(fromObject, []string{"fps"})
-	if fromFps != nil {
-		setValueByPath(toObject, []string{"fps"}, fromFps)
-	}
-
-	fromEndOffset := getValueByPath(fromObject, []string{"endOffset"})
-	if fromEndOffset != nil {
-		setValueByPath(toObject, []string{"endOffset"}, fromEndOffset)
-	}
-
-	fromStartOffset := getValueByPath(fromObject, []string{"startOffset"})
-	if fromStartOffset != nil {
-		setValueByPath(toObject, []string{"startOffset"}, fromStartOffset)
-	}
-
-	return toObject, nil
-}
-
-func blobFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromData := getValueByPath(fromObject, []string{"data"})
-	if fromData != nil {
-		setValueByPath(toObject, []string{"data"}, fromData)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func fileDataFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFileUri := getValueByPath(fromObject, []string{"fileUri"})
-	if fromFileUri != nil {
-		setValueByPath(toObject, []string{"fileUri"}, fromFileUri)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func partFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVideoMetadata := getValueByPath(fromObject, []string{"videoMetadata"})
-	if fromVideoMetadata != nil {
-		fromVideoMetadata, err = videoMetadataFromMldev(fromVideoMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"videoMetadata"}, fromVideoMetadata)
-	}
-
-	fromThought := getValueByPath(fromObject, []string{"thought"})
-	if fromThought != nil {
-		setValueByPath(toObject, []string{"thought"}, fromThought)
-	}
-
-	fromInlineData := getValueByPath(fromObject, []string{"inlineData"})
-	if fromInlineData != nil {
-		fromInlineData, err = blobFromMldev(fromInlineData.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inlineData"}, fromInlineData)
-	}
-
-	fromFileData := getValueByPath(fromObject, []string{"fileData"})
-	if fromFileData != nil {
-		fromFileData, err = fileDataFromMldev(fromFileData.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"fileData"}, fromFileData)
-	}
-
-	fromThoughtSignature := getValueByPath(fromObject, []string{"thoughtSignature"})
-	if fromThoughtSignature != nil {
-		setValueByPath(toObject, []string{"thoughtSignature"}, fromThoughtSignature)
-	}
-
-	fromCodeExecutionResult := getValueByPath(fromObject, []string{"codeExecutionResult"})
-	if fromCodeExecutionResult != nil {
-		setValueByPath(toObject, []string{"codeExecutionResult"}, fromCodeExecutionResult)
-	}
-
-	fromExecutableCode := getValueByPath(fromObject, []string{"executableCode"})
-	if fromExecutableCode != nil {
-		setValueByPath(toObject, []string{"executableCode"}, fromExecutableCode)
-	}
-
-	fromFunctionCall := getValueByPath(fromObject, []string{"functionCall"})
-	if fromFunctionCall != nil {
-		setValueByPath(toObject, []string{"functionCall"}, fromFunctionCall)
-	}
-
-	fromFunctionResponse := getValueByPath(fromObject, []string{"functionResponse"})
-	if fromFunctionResponse != nil {
-		setValueByPath(toObject, []string{"functionResponse"}, fromFunctionResponse)
-	}
-
-	fromText := getValueByPath(fromObject, []string{"text"})
-	if fromText != nil {
-		setValueByPath(toObject, []string{"text"}, fromText)
-	}
-
-	return toObject, nil
-}
-
-func contentFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromParts := getValueByPath(fromObject, []string{"parts"})
-	if fromParts != nil {
-		fromParts, err = applyConverterToSlice(fromParts.([]any), partFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"parts"}, fromParts)
-	}
-
-	fromRole := getValueByPath(fromObject, []string{"role"})
-	if fromRole != nil {
-		setValueByPath(toObject, []string{"role"}, fromRole)
-	}
-
-	return toObject, nil
-}
-
-func citationMetadataFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromCitations := getValueByPath(fromObject, []string{"citationSources"})
-	if fromCitations != nil {
-		setValueByPath(toObject, []string{"citations"}, fromCitations)
-	}
-
-	return toObject, nil
-}
-
-func urlMetadataFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromRetrievedUrl := getValueByPath(fromObject, []string{"retrievedUrl"})
-	if fromRetrievedUrl != nil {
-		setValueByPath(toObject, []string{"retrievedUrl"}, fromRetrievedUrl)
-	}
-
-	fromUrlRetrievalStatus := getValueByPath(fromObject, []string{"urlRetrievalStatus"})
-	if fromUrlRetrievalStatus != nil {
-		setValueByPath(toObject, []string{"urlRetrievalStatus"}, fromUrlRetrievalStatus)
-	}
-
-	return toObject, nil
-}
-
-func urlContextMetadataFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromUrlMetadata := getValueByPath(fromObject, []string{"urlMetadata"})
-	if fromUrlMetadata != nil {
-		fromUrlMetadata, err = applyConverterToSlice(fromUrlMetadata.([]any), urlMetadataFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"urlMetadata"}, fromUrlMetadata)
-	}
-
-	return toObject, nil
-}
-
-func candidateFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromContent := getValueByPath(fromObject, []string{"content"})
-	if fromContent != nil {
-		fromContent, err = contentFromMldev(fromContent.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"content"}, fromContent)
-	}
-
-	fromCitationMetadata := getValueByPath(fromObject, []string{"citationMetadata"})
-	if fromCitationMetadata != nil {
-		fromCitationMetadata, err = citationMetadataFromMldev(fromCitationMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"citationMetadata"}, fromCitationMetadata)
-	}
-
-	fromTokenCount := getValueByPath(fromObject, []string{"tokenCount"})
-	if fromTokenCount != nil {
-		setValueByPath(toObject, []string{"tokenCount"}, fromTokenCount)
-	}
-
-	fromFinishReason := getValueByPath(fromObject, []string{"finishReason"})
-	if fromFinishReason != nil {
-		setValueByPath(toObject, []string{"finishReason"}, fromFinishReason)
-	}
-
-	fromUrlContextMetadata := getValueByPath(fromObject, []string{"urlContextMetadata"})
-	if fromUrlContextMetadata != nil {
-		fromUrlContextMetadata, err = urlContextMetadataFromMldev(fromUrlContextMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"urlContextMetadata"}, fromUrlContextMetadata)
-	}
-
-	fromAvgLogprobs := getValueByPath(fromObject, []string{"avgLogprobs"})
-	if fromAvgLogprobs != nil {
-		setValueByPath(toObject, []string{"avgLogprobs"}, fromAvgLogprobs)
-	}
-
-	fromGroundingMetadata := getValueByPath(fromObject, []string{"groundingMetadata"})
-	if fromGroundingMetadata != nil {
-		setValueByPath(toObject, []string{"groundingMetadata"}, fromGroundingMetadata)
-	}
-
-	fromIndex := getValueByPath(fromObject, []string{"index"})
-	if fromIndex != nil {
-		setValueByPath(toObject, []string{"index"}, fromIndex)
-	}
-
-	fromLogprobsResult := getValueByPath(fromObject, []string{"logprobsResult"})
-	if fromLogprobsResult != nil {
-		setValueByPath(toObject, []string{"logprobsResult"}, fromLogprobsResult)
-	}
-
-	fromSafetyRatings := getValueByPath(fromObject, []string{"safetyRatings"})
-	if fromSafetyRatings != nil {
-		setValueByPath(toObject, []string{"safetyRatings"}, fromSafetyRatings)
-	}
-
-	return toObject, nil
-}
-
-func generateContentResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromCandidates := getValueByPath(fromObject, []string{"candidates"})
-	if fromCandidates != nil {
-		fromCandidates, err = applyConverterToSlice(fromCandidates.([]any), candidateFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"candidates"}, fromCandidates)
-	}
-
-	fromModelVersion := getValueByPath(fromObject, []string{"modelVersion"})
-	if fromModelVersion != nil {
-		setValueByPath(toObject, []string{"modelVersion"}, fromModelVersion)
-	}
-
-	fromPromptFeedback := getValueByPath(fromObject, []string{"promptFeedback"})
-	if fromPromptFeedback != nil {
-		setValueByPath(toObject, []string{"promptFeedback"}, fromPromptFeedback)
-	}
-
-	fromResponseId := getValueByPath(fromObject, []string{"responseId"})
-	if fromResponseId != nil {
-		setValueByPath(toObject, []string{"responseId"}, fromResponseId)
-	}
-
-	fromUsageMetadata := getValueByPath(fromObject, []string{"usageMetadata"})
-	if fromUsageMetadata != nil {
-		setValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
-	}
-
-	return toObject, nil
-}
-
-func contentEmbeddingFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromValues := getValueByPath(fromObject, []string{"values"})
-	if fromValues != nil {
-		setValueByPath(toObject, []string{"values"}, fromValues)
-	}
-
-	return toObject, nil
-}
-
-func embedContentMetadataFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func embedContentResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromEmbeddings := getValueByPath(fromObject, []string{"embeddings"})
-	if fromEmbeddings != nil {
-		fromEmbeddings, err = applyConverterToSlice(fromEmbeddings.([]any), contentEmbeddingFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"embeddings"}, fromEmbeddings)
-	}
-
-	fromMetadata := getValueByPath(fromObject, []string{"metadata"})
-	if fromMetadata != nil {
-		fromMetadata, err = embedContentMetadataFromMldev(fromMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"metadata"}, fromMetadata)
-	}
-
-	return toObject, nil
-}
-
-func imageFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromImageBytes := getValueByPath(fromObject, []string{"bytesBase64Encoded"})
-	if fromImageBytes != nil {
-		fromImageBytes, err = tBytes(fromImageBytes)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"imageBytes"}, fromImageBytes)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func safetyAttributesFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromCategories := getValueByPath(fromObject, []string{"safetyAttributes", "categories"})
-	if fromCategories != nil {
-		setValueByPath(toObject, []string{"categories"}, fromCategories)
-	}
-
-	fromScores := getValueByPath(fromObject, []string{"safetyAttributes", "scores"})
-	if fromScores != nil {
-		setValueByPath(toObject, []string{"scores"}, fromScores)
-	}
-
-	fromContentType := getValueByPath(fromObject, []string{"contentType"})
-	if fromContentType != nil {
-		setValueByPath(toObject, []string{"contentType"}, fromContentType)
-	}
-
-	return toObject, nil
-}
-
-func generatedImageFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromImage := getValueByPath(fromObject, []string{"_self"})
-	if fromImage != nil {
-		fromImage, err = imageFromMldev(fromImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"image"}, fromImage)
-	}
-
-	fromRaiFilteredReason := getValueByPath(fromObject, []string{"raiFilteredReason"})
-	if fromRaiFilteredReason != nil {
-		setValueByPath(toObject, []string{"raiFilteredReason"}, fromRaiFilteredReason)
-	}
-
-	fromSafetyAttributes := getValueByPath(fromObject, []string{"_self"})
-	if fromSafetyAttributes != nil {
-		fromSafetyAttributes, err = safetyAttributesFromMldev(fromSafetyAttributes.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"safetyAttributes"}, fromSafetyAttributes)
-	}
-
-	return toObject, nil
-}
-
-func generateImagesResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromGeneratedImages := getValueByPath(fromObject, []string{"predictions"})
-	if fromGeneratedImages != nil {
-		fromGeneratedImages, err = applyConverterToSlice(fromGeneratedImages.([]any), generatedImageFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
-	}
-
-	fromPositivePromptSafetyAttributes := getValueByPath(fromObject, []string{"positivePromptSafetyAttributes"})
-	if fromPositivePromptSafetyAttributes != nil {
-		fromPositivePromptSafetyAttributes, err = safetyAttributesFromMldev(fromPositivePromptSafetyAttributes.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"positivePromptSafetyAttributes"}, fromPositivePromptSafetyAttributes)
-	}
-
-	return toObject, nil
-}
-
-func tunedModelInfoFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromBaseModel := getValueByPath(fromObject, []string{"baseModel"})
-	if fromBaseModel != nil {
-		setValueByPath(toObject, []string{"baseModel"}, fromBaseModel)
-	}
-
-	fromCreateTime := getValueByPath(fromObject, []string{"createTime"})
-	if fromCreateTime != nil {
-		setValueByPath(toObject, []string{"createTime"}, fromCreateTime)
-	}
-
-	fromUpdateTime := getValueByPath(fromObject, []string{"updateTime"})
-	if fromUpdateTime != nil {
-		setValueByPath(toObject, []string{"updateTime"}, fromUpdateTime)
-	}
-
-	return toObject, nil
-}
-
-func modelFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(toObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromDescription := getValueByPath(fromObject, []string{"description"})
-	if fromDescription != nil {
-		setValueByPath(toObject, []string{"description"}, fromDescription)
-	}
-
-	fromVersion := getValueByPath(fromObject, []string{"version"})
-	if fromVersion != nil {
-		setValueByPath(toObject, []string{"version"}, fromVersion)
-	}
-
-	fromTunedModelInfo := getValueByPath(fromObject, []string{"_self"})
-	if fromTunedModelInfo != nil {
-		fromTunedModelInfo, err = tunedModelInfoFromMldev(fromTunedModelInfo.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"tunedModelInfo"}, fromTunedModelInfo)
-	}
-
-	fromInputTokenLimit := getValueByPath(fromObject, []string{"inputTokenLimit"})
-	if fromInputTokenLimit != nil {
-		setValueByPath(toObject, []string{"inputTokenLimit"}, fromInputTokenLimit)
-	}
-
-	fromOutputTokenLimit := getValueByPath(fromObject, []string{"outputTokenLimit"})
-	if fromOutputTokenLimit != nil {
-		setValueByPath(toObject, []string{"outputTokenLimit"}, fromOutputTokenLimit)
-	}
-
-	fromSupportedActions := getValueByPath(fromObject, []string{"supportedGenerationMethods"})
-	if fromSupportedActions != nil {
-		setValueByPath(toObject, []string{"supportedActions"}, fromSupportedActions)
-	}
-
-	return toObject, nil
-}
-
-func listModelsResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromNextPageToken := getValueByPath(fromObject, []string{"nextPageToken"})
-	if fromNextPageToken != nil {
-		setValueByPath(toObject, []string{"nextPageToken"}, fromNextPageToken)
-	}
-
-	fromModels := getValueByPath(fromObject, []string{"_self"})
-	if fromModels != nil {
-		fromModels, err = tExtractModels(fromModels)
-		if err != nil {
-			return nil, err
-		}
-
-		fromModels, err = applyConverterToSlice(fromModels.([]any), modelFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"models"}, fromModels)
-	}
-
-	return toObject, nil
-}
-
-func deleteModelResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	return toObject, nil
-}
-
-func countTokensResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromTotalTokens := getValueByPath(fromObject, []string{"totalTokens"})
-	if fromTotalTokens != nil {
-		setValueByPath(toObject, []string{"totalTokens"}, fromTotalTokens)
-	}
-
-	fromCachedContentTokenCount := getValueByPath(fromObject, []string{"cachedContentTokenCount"})
-	if fromCachedContentTokenCount != nil {
-		setValueByPath(toObject, []string{"cachedContentTokenCount"}, fromCachedContentTokenCount)
-	}
-
-	return toObject, nil
-}
-
-func videoFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromUri := getValueByPath(fromObject, []string{"video", "uri"})
-	if fromUri != nil {
-		setValueByPath(toObject, []string{"uri"}, fromUri)
-	}
-
-	fromVideoBytes := getValueByPath(fromObject, []string{"video", "encodedVideo"})
-	if fromVideoBytes != nil {
-		fromVideoBytes, err = tBytes(fromVideoBytes)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"videoBytes"}, fromVideoBytes)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"encoding"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func generatedVideoFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVideo := getValueByPath(fromObject, []string{"_self"})
-	if fromVideo != nil {
-		fromVideo, err = videoFromMldev(fromVideo.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"video"}, fromVideo)
-	}
-
-	return toObject, nil
-}
-
-func generateVideosResponseFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromGeneratedVideos := getValueByPath(fromObject, []string{"generatedSamples"})
-	if fromGeneratedVideos != nil {
-		fromGeneratedVideos, err = applyConverterToSlice(fromGeneratedVideos.([]any), generatedVideoFromMldev)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"generatedVideos"}, fromGeneratedVideos)
-	}
-
-	fromRaiMediaFilteredCount := getValueByPath(fromObject, []string{"raiMediaFilteredCount"})
-	if fromRaiMediaFilteredCount != nil {
-		setValueByPath(toObject, []string{"raiMediaFilteredCount"}, fromRaiMediaFilteredCount)
-	}
-
-	fromRaiMediaFilteredReasons := getValueByPath(fromObject, []string{"raiMediaFilteredReasons"})
-	if fromRaiMediaFilteredReasons != nil {
-		setValueByPath(toObject, []string{"raiMediaFilteredReasons"}, fromRaiMediaFilteredReasons)
-	}
-
-	return toObject, nil
-}
-
-func generateVideosOperationFromMldev(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromMetadata := getValueByPath(fromObject, []string{"metadata"})
-	if fromMetadata != nil {
-		setValueByPath(toObject, []string{"metadata"}, fromMetadata)
-	}
-
-	fromDone := getValueByPath(fromObject, []string{"done"})
-	if fromDone != nil {
-		setValueByPath(toObject, []string{"done"}, fromDone)
-	}
-
-	fromError := getValueByPath(fromObject, []string{"error"})
-	if fromError != nil {
-		setValueByPath(toObject, []string{"error"}, fromError)
-	}
-
-	fromResponse := getValueByPath(fromObject, []string{"response", "generateVideoResponse"})
-	if fromResponse != nil {
-		fromResponse, err = generateVideosResponseFromMldev(fromResponse.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"response"}, fromResponse)
-	}
-
-	return toObject, nil
-}
-
-func videoMetadataFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromFps := getValueByPath(fromObject, []string{"fps"})
-	if fromFps != nil {
-		setValueByPath(toObject, []string{"fps"}, fromFps)
-	}
-
-	fromEndOffset := getValueByPath(fromObject, []string{"endOffset"})
-	if fromEndOffset != nil {
-		setValueByPath(toObject, []string{"endOffset"}, fromEndOffset)
-	}
-
-	fromStartOffset := getValueByPath(fromObject, []string{"startOffset"})
-	if fromStartOffset != nil {
-		setValueByPath(toObject, []string{"startOffset"}, fromStartOffset)
-	}
-
-	return toObject, nil
-}
-
-func blobFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(toObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromData := getValueByPath(fromObject, []string{"data"})
-	if fromData != nil {
-		setValueByPath(toObject, []string{"data"}, fromData)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func fileDataFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(toObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromFileUri := getValueByPath(fromObject, []string{"fileUri"})
-	if fromFileUri != nil {
-		setValueByPath(toObject, []string{"fileUri"}, fromFileUri)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func partFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVideoMetadata := getValueByPath(fromObject, []string{"videoMetadata"})
-	if fromVideoMetadata != nil {
-		fromVideoMetadata, err = videoMetadataFromVertex(fromVideoMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"videoMetadata"}, fromVideoMetadata)
-	}
-
-	fromThought := getValueByPath(fromObject, []string{"thought"})
-	if fromThought != nil {
-		setValueByPath(toObject, []string{"thought"}, fromThought)
-	}
-
-	fromInlineData := getValueByPath(fromObject, []string{"inlineData"})
-	if fromInlineData != nil {
-		fromInlineData, err = blobFromVertex(fromInlineData.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"inlineData"}, fromInlineData)
-	}
-
-	fromFileData := getValueByPath(fromObject, []string{"fileData"})
-	if fromFileData != nil {
-		fromFileData, err = fileDataFromVertex(fromFileData.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"fileData"}, fromFileData)
-	}
-
-	fromThoughtSignature := getValueByPath(fromObject, []string{"thoughtSignature"})
-	if fromThoughtSignature != nil {
-		setValueByPath(toObject, []string{"thoughtSignature"}, fromThoughtSignature)
-	}
-
-	fromCodeExecutionResult := getValueByPath(fromObject, []string{"codeExecutionResult"})
-	if fromCodeExecutionResult != nil {
-		setValueByPath(toObject, []string{"codeExecutionResult"}, fromCodeExecutionResult)
-	}
-
-	fromExecutableCode := getValueByPath(fromObject, []string{"executableCode"})
-	if fromExecutableCode != nil {
-		setValueByPath(toObject, []string{"executableCode"}, fromExecutableCode)
-	}
-
-	fromFunctionCall := getValueByPath(fromObject, []string{"functionCall"})
-	if fromFunctionCall != nil {
-		setValueByPath(toObject, []string{"functionCall"}, fromFunctionCall)
-	}
-
-	fromFunctionResponse := getValueByPath(fromObject, []string{"functionResponse"})
-	if fromFunctionResponse != nil {
-		setValueByPath(toObject, []string{"functionResponse"}, fromFunctionResponse)
-	}
-
-	fromText := getValueByPath(fromObject, []string{"text"})
-	if fromText != nil {
-		setValueByPath(toObject, []string{"text"}, fromText)
-	}
-
-	return toObject, nil
-}
-
-func contentFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromParts := getValueByPath(fromObject, []string{"parts"})
-	if fromParts != nil {
-		fromParts, err = applyConverterToSlice(fromParts.([]any), partFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"parts"}, fromParts)
-	}
-
-	fromRole := getValueByPath(fromObject, []string{"role"})
-	if fromRole != nil {
-		setValueByPath(toObject, []string{"role"}, fromRole)
-	}
-
-	return toObject, nil
-}
-
-func citationMetadataFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromCitations := getValueByPath(fromObject, []string{"citations"})
-	if fromCitations != nil {
-		setValueByPath(toObject, []string{"citations"}, fromCitations)
-	}
-
-	return toObject, nil
-}
-
-func urlMetadataFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromRetrievedUrl := getValueByPath(fromObject, []string{"retrievedUrl"})
-	if fromRetrievedUrl != nil {
-		setValueByPath(toObject, []string{"retrievedUrl"}, fromRetrievedUrl)
-	}
-
-	fromUrlRetrievalStatus := getValueByPath(fromObject, []string{"urlRetrievalStatus"})
-	if fromUrlRetrievalStatus != nil {
-		setValueByPath(toObject, []string{"urlRetrievalStatus"}, fromUrlRetrievalStatus)
-	}
-
-	return toObject, nil
-}
-
-func urlContextMetadataFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromUrlMetadata := getValueByPath(fromObject, []string{"urlMetadata"})
-	if fromUrlMetadata != nil {
-		fromUrlMetadata, err = applyConverterToSlice(fromUrlMetadata.([]any), urlMetadataFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"urlMetadata"}, fromUrlMetadata)
-	}
-
-	return toObject, nil
-}
-
-func candidateFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromContent := getValueByPath(fromObject, []string{"content"})
-	if fromContent != nil {
-		fromContent, err = contentFromVertex(fromContent.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"content"}, fromContent)
-	}
-
-	fromCitationMetadata := getValueByPath(fromObject, []string{"citationMetadata"})
-	if fromCitationMetadata != nil {
-		fromCitationMetadata, err = citationMetadataFromVertex(fromCitationMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"citationMetadata"}, fromCitationMetadata)
-	}
-
-	fromFinishMessage := getValueByPath(fromObject, []string{"finishMessage"})
-	if fromFinishMessage != nil {
-		setValueByPath(toObject, []string{"finishMessage"}, fromFinishMessage)
-	}
-
-	fromFinishReason := getValueByPath(fromObject, []string{"finishReason"})
-	if fromFinishReason != nil {
-		setValueByPath(toObject, []string{"finishReason"}, fromFinishReason)
-	}
-
-	fromUrlContextMetadata := getValueByPath(fromObject, []string{"urlContextMetadata"})
-	if fromUrlContextMetadata != nil {
-		fromUrlContextMetadata, err = urlContextMetadataFromVertex(fromUrlContextMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"urlContextMetadata"}, fromUrlContextMetadata)
-	}
-
-	fromAvgLogprobs := getValueByPath(fromObject, []string{"avgLogprobs"})
-	if fromAvgLogprobs != nil {
-		setValueByPath(toObject, []string{"avgLogprobs"}, fromAvgLogprobs)
-	}
-
-	fromGroundingMetadata := getValueByPath(fromObject, []string{"groundingMetadata"})
-	if fromGroundingMetadata != nil {
-		setValueByPath(toObject, []string{"groundingMetadata"}, fromGroundingMetadata)
-	}
-
-	fromIndex := getValueByPath(fromObject, []string{"index"})
-	if fromIndex != nil {
-		setValueByPath(toObject, []string{"index"}, fromIndex)
-	}
-
-	fromLogprobsResult := getValueByPath(fromObject, []string{"logprobsResult"})
-	if fromLogprobsResult != nil {
-		setValueByPath(toObject, []string{"logprobsResult"}, fromLogprobsResult)
-	}
-
-	fromSafetyRatings := getValueByPath(fromObject, []string{"safetyRatings"})
-	if fromSafetyRatings != nil {
-		setValueByPath(toObject, []string{"safetyRatings"}, fromSafetyRatings)
-	}
-
-	return toObject, nil
-}
-
-func generateContentResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromCandidates := getValueByPath(fromObject, []string{"candidates"})
-	if fromCandidates != nil {
-		fromCandidates, err = applyConverterToSlice(fromCandidates.([]any), candidateFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"candidates"}, fromCandidates)
-	}
-
-	fromCreateTime := getValueByPath(fromObject, []string{"createTime"})
-	if fromCreateTime != nil {
-		setValueByPath(toObject, []string{"createTime"}, fromCreateTime)
-	}
-
-	fromModelVersion := getValueByPath(fromObject, []string{"modelVersion"})
-	if fromModelVersion != nil {
-		setValueByPath(toObject, []string{"modelVersion"}, fromModelVersion)
-	}
-
-	fromPromptFeedback := getValueByPath(fromObject, []string{"promptFeedback"})
-	if fromPromptFeedback != nil {
-		setValueByPath(toObject, []string{"promptFeedback"}, fromPromptFeedback)
-	}
-
-	fromResponseId := getValueByPath(fromObject, []string{"responseId"})
-	if fromResponseId != nil {
-		setValueByPath(toObject, []string{"responseId"}, fromResponseId)
-	}
-
-	fromUsageMetadata := getValueByPath(fromObject, []string{"usageMetadata"})
-	if fromUsageMetadata != nil {
-		setValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
-	}
-
-	return toObject, nil
-}
-
-func contentEmbeddingStatisticsFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromTruncated := getValueByPath(fromObject, []string{"truncated"})
-	if fromTruncated != nil {
-		setValueByPath(toObject, []string{"truncated"}, fromTruncated)
-	}
-
-	fromTokenCount := getValueByPath(fromObject, []string{"token_count"})
-	if fromTokenCount != nil {
-		setValueByPath(toObject, []string{"tokenCount"}, fromTokenCount)
-	}
-
-	return toObject, nil
-}
-
-func contentEmbeddingFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromValues := getValueByPath(fromObject, []string{"values"})
-	if fromValues != nil {
-		setValueByPath(toObject, []string{"values"}, fromValues)
-	}
-
-	fromStatistics := getValueByPath(fromObject, []string{"statistics"})
-	if fromStatistics != nil {
-		fromStatistics, err = contentEmbeddingStatisticsFromVertex(fromStatistics.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"statistics"}, fromStatistics)
-	}
-
-	return toObject, nil
-}
-
-func embedContentMetadataFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromBillableCharacterCount := getValueByPath(fromObject, []string{"billableCharacterCount"})
-	if fromBillableCharacterCount != nil {
-		setValueByPath(toObject, []string{"billableCharacterCount"}, fromBillableCharacterCount)
-	}
-
-	return toObject, nil
-}
-
-func embedContentResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromEmbeddings := getValueByPath(fromObject, []string{"predictions[]", "embeddings"})
-	if fromEmbeddings != nil {
-		fromEmbeddings, err = applyConverterToSlice(fromEmbeddings.([]any), contentEmbeddingFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"embeddings"}, fromEmbeddings)
-	}
-
-	fromMetadata := getValueByPath(fromObject, []string{"metadata"})
-	if fromMetadata != nil {
-		fromMetadata, err = embedContentMetadataFromVertex(fromMetadata.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"metadata"}, fromMetadata)
-	}
-
-	return toObject, nil
-}
-
-func imageFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromGcsUri := getValueByPath(fromObject, []string{"gcsUri"})
-	if fromGcsUri != nil {
-		setValueByPath(toObject, []string{"gcsUri"}, fromGcsUri)
-	}
-
-	fromImageBytes := getValueByPath(fromObject, []string{"bytesBase64Encoded"})
-	if fromImageBytes != nil {
-		fromImageBytes, err = tBytes(fromImageBytes)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"imageBytes"}, fromImageBytes)
-	}
-
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func safetyAttributesFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromCategories := getValueByPath(fromObject, []string{"safetyAttributes", "categories"})
-	if fromCategories != nil {
-		setValueByPath(toObject, []string{"categories"}, fromCategories)
-	}
-
-	fromScores := getValueByPath(fromObject, []string{"safetyAttributes", "scores"})
-	if fromScores != nil {
-		setValueByPath(toObject, []string{"scores"}, fromScores)
-	}
-
-	fromContentType := getValueByPath(fromObject, []string{"contentType"})
-	if fromContentType != nil {
-		setValueByPath(toObject, []string{"contentType"}, fromContentType)
-	}
-
-	return toObject, nil
-}
-
-func generatedImageFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromImage := getValueByPath(fromObject, []string{"_self"})
-	if fromImage != nil {
-		fromImage, err = imageFromVertex(fromImage.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"image"}, fromImage)
-	}
-
-	fromRaiFilteredReason := getValueByPath(fromObject, []string{"raiFilteredReason"})
-	if fromRaiFilteredReason != nil {
-		setValueByPath(toObject, []string{"raiFilteredReason"}, fromRaiFilteredReason)
-	}
-
-	fromSafetyAttributes := getValueByPath(fromObject, []string{"_self"})
-	if fromSafetyAttributes != nil {
-		fromSafetyAttributes, err = safetyAttributesFromVertex(fromSafetyAttributes.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"safetyAttributes"}, fromSafetyAttributes)
-	}
-
-	fromEnhancedPrompt := getValueByPath(fromObject, []string{"prompt"})
-	if fromEnhancedPrompt != nil {
-		setValueByPath(toObject, []string{"enhancedPrompt"}, fromEnhancedPrompt)
-	}
-
-	return toObject, nil
-}
-
-func generateImagesResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromGeneratedImages := getValueByPath(fromObject, []string{"predictions"})
-	if fromGeneratedImages != nil {
-		fromGeneratedImages, err = applyConverterToSlice(fromGeneratedImages.([]any), generatedImageFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
-	}
-
-	fromPositivePromptSafetyAttributes := getValueByPath(fromObject, []string{"positivePromptSafetyAttributes"})
-	if fromPositivePromptSafetyAttributes != nil {
-		fromPositivePromptSafetyAttributes, err = safetyAttributesFromVertex(fromPositivePromptSafetyAttributes.(map[string]any), toObject)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"positivePromptSafetyAttributes"}, fromPositivePromptSafetyAttributes)
-	}
-
-	return toObject, nil
-}
-
-func editImageResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromGeneratedImages := getValueByPath(fromObject, []string{"predictions"})
-	if fromGeneratedImages != nil {
-		fromGeneratedImages, err = applyConverterToSlice(fromGeneratedImages.([]any), generatedImageFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
-	}
-
-	return toObject, nil
-}
-
-func upscaleImageResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
-	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
-	}
-
-	fromGeneratedImages := getValueByPath(fromObject, []string{"predictions"})
-	if fromGeneratedImages != nil {
-		fromGeneratedImages, err = applyConverterToSlice(fromGeneratedImages.([]any), generatedImageFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
-	}
-
-	return toObject, nil
-}
-
-func recontextImageResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromGeneratedImages := getValueByPath(fromObject, []string{"predictions"})
-	if fromGeneratedImages != nil {
-		fromGeneratedImages, err = applyConverterToSlice(fromGeneratedImages.([]any), generatedImageFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
-	}
-
-	return toObject, nil
-}
-
-func endpointFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"endpoint"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromDeployedModelId := getValueByPath(fromObject, []string{"deployedModelId"})
-	if fromDeployedModelId != nil {
-		setValueByPath(toObject, []string{"deployedModelId"}, fromDeployedModelId)
-	}
-
-	return toObject, nil
-}
-
-func tunedModelInfoFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromBaseModel := getValueByPath(fromObject, []string{"labels", "google-vertex-llm-tuning-base-model-id"})
-	if fromBaseModel != nil {
-		setValueByPath(toObject, []string{"baseModel"}, fromBaseModel)
-	}
-
-	fromCreateTime := getValueByPath(fromObject, []string{"createTime"})
-	if fromCreateTime != nil {
-		setValueByPath(toObject, []string{"createTime"}, fromCreateTime)
-	}
-
-	fromUpdateTime := getValueByPath(fromObject, []string{"updateTime"})
-	if fromUpdateTime != nil {
-		setValueByPath(toObject, []string{"updateTime"}, fromUpdateTime)
-	}
-
-	return toObject, nil
-}
-
-func checkpointFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromCheckpointId := getValueByPath(fromObject, []string{"checkpointId"})
-	if fromCheckpointId != nil {
-		setValueByPath(toObject, []string{"checkpointId"}, fromCheckpointId)
-	}
-
-	fromEpoch := getValueByPath(fromObject, []string{"epoch"})
-	if fromEpoch != nil {
-		setValueByPath(toObject, []string{"epoch"}, fromEpoch)
-	}
-
-	fromStep := getValueByPath(fromObject, []string{"step"})
-	if fromStep != nil {
-		setValueByPath(toObject, []string{"step"}, fromStep)
-	}
-
-	return toObject, nil
-}
-
-func modelFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromName := getValueByPath(fromObject, []string{"name"})
-	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
-	}
-
-	fromDisplayName := getValueByPath(fromObject, []string{"displayName"})
-	if fromDisplayName != nil {
-		setValueByPath(toObject, []string{"displayName"}, fromDisplayName)
-	}
-
-	fromDescription := getValueByPath(fromObject, []string{"description"})
-	if fromDescription != nil {
-		setValueByPath(toObject, []string{"description"}, fromDescription)
-	}
-
-	fromVersion := getValueByPath(fromObject, []string{"versionId"})
-	if fromVersion != nil {
-		setValueByPath(toObject, []string{"version"}, fromVersion)
-	}
-
-	fromEndpoints := getValueByPath(fromObject, []string{"deployedModels"})
-	if fromEndpoints != nil {
-		fromEndpoints, err = applyConverterToSlice(fromEndpoints.([]any), endpointFromVertex)
-		if err != nil {
-			return nil, err
-		}
-
-		setValueByPath(toObject, []string{"endpoints"}, fromEndpoints)
+	fromToolConfig := InternalGetValueByPath(fromObject, []string{"toolConfig"})
+	if fromToolConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"toolConfig"}, fromToolConfig)
 	}
 
-	fromLabels := getValueByPath(fromObject, []string{"labels"})
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
 	if fromLabels != nil {
-		setValueByPath(toObject, []string{"labels"}, fromLabels)
+		InternalSetValueByPath(parentObject, []string{"labels"}, fromLabels)
 	}
 
-	fromTunedModelInfo := getValueByPath(fromObject, []string{"_self"})
-	if fromTunedModelInfo != nil {
-		fromTunedModelInfo, err = tunedModelInfoFromVertex(fromTunedModelInfo.(map[string]any), toObject)
+	fromCachedContent := InternalGetValueByPath(fromObject, []string{"cachedContent"})
+	if fromCachedContent != nil {
+		fromCachedContent, err = InternalTCachedContentName(ac, fromCachedContent)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"tunedModelInfo"}, fromTunedModelInfo)
+		InternalSetValueByPath(parentObject, []string{"cachedContent"}, fromCachedContent)
 	}
 
-	fromDefaultCheckpointId := getValueByPath(fromObject, []string{"defaultCheckpointId"})
-	if fromDefaultCheckpointId != nil {
-		setValueByPath(toObject, []string{"defaultCheckpointId"}, fromDefaultCheckpointId)
+	fromResponseModalities := InternalGetValueByPath(fromObject, []string{"responseModalities"})
+	if fromResponseModalities != nil {
+		InternalSetValueByPath(toObject, []string{"responseModalities"}, fromResponseModalities)
 	}
 
-	fromCheckpoints := getValueByPath(fromObject, []string{"checkpoints"})
-	if fromCheckpoints != nil {
-		fromCheckpoints, err = applyConverterToSlice(fromCheckpoints.([]any), checkpointFromVertex)
+	fromMediaResolution := InternalGetValueByPath(fromObject, []string{"mediaResolution"})
+	if fromMediaResolution != nil {
+		InternalSetValueByPath(toObject, []string{"mediaResolution"}, fromMediaResolution)
+	}
+
+	fromSpeechConfig := InternalGetValueByPath(fromObject, []string{"speechConfig"})
+	if fromSpeechConfig != nil {
+		fromSpeechConfig, err = InternalTSpeechConfig(fromSpeechConfig)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"checkpoints"}, fromCheckpoints)
+		fromSpeechConfig, err = speechConfigToVertex(fromSpeechConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"speechConfig"}, fromSpeechConfig)
+	}
+
+	fromAudioTimestamp := InternalGetValueByPath(fromObject, []string{"audioTimestamp"})
+	if fromAudioTimestamp != nil {
+		InternalSetValueByPath(toObject, []string{"audioTimestamp"}, fromAudioTimestamp)
+	}
+
+	fromThinkingConfig := InternalGetValueByPath(fromObject, []string{"thinkingConfig"})
+	if fromThinkingConfig != nil {
+		InternalSetValueByPath(toObject, []string{"thinkingConfig"}, fromThinkingConfig)
+	}
+
+	fromImageConfig := InternalGetValueByPath(fromObject, []string{"imageConfig"})
+	if fromImageConfig != nil {
+		fromImageConfig, err = imageConfigToVertex(fromImageConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"imageConfig"}, fromImageConfig)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"enableEnhancedCivicAnswers"}) != nil {
+		return nil, fmt.Errorf("enableEnhancedCivicAnswers parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	fromModelArmorConfig := InternalGetValueByPath(fromObject, []string{"modelArmorConfig"})
+	if fromModelArmorConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"modelArmorConfig"}, fromModelArmorConfig)
+	}
+
+	fromServiceTier := InternalGetValueByPath(fromObject, []string{"serviceTier"})
+	if fromServiceTier != nil {
+		InternalSetValueByPath(parentObject, []string{"serviceTier"}, fromServiceTier)
+	}
+
+	fromAudioTranscriptionConfig := InternalGetValueByPath(fromObject, []string{"audioTranscriptionConfig"})
+	if fromAudioTranscriptionConfig != nil {
+		InternalSetValueByPath(toObject, []string{"audioTranscriptionConfig"}, fromAudioTranscriptionConfig)
+	}
+
+	fromContinuationToken := InternalGetValueByPath(fromObject, []string{"continuationToken"})
+	if fromContinuationToken != nil {
+		InternalSetValueByPath(parentObject, []string{"continuationToken"}, fromContinuationToken)
+	}
+
+	fromGenerationOutputConfig := InternalGetValueByPath(fromObject, []string{"generationOutputConfig"})
+	if fromGenerationOutputConfig != nil {
+		InternalSetValueByPath(parentObject, []string{"outputConfig"}, fromGenerationOutputConfig)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"store"}) != nil {
+		return nil, fmt.Errorf("store parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"cacheControl"}) != nil {
+		return nil, fmt.Errorf("cacheControl parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
 	}
 
 	return toObject, nil
 }
 
-func listModelsResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func generateContentParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
+	if fromContents != nil {
+		fromContents, err = InternalTContents(fromContents)
+		if err != nil {
+			return nil, err
+		}
+
+		fromContents, err = InternalApplyConverterToSliceWithRoot(fromContents.([]any), contentToMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"contents"}, fromContents)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		fromConfig, err = generateContentConfigToMldev(ac, fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"generationConfig"}, fromConfig)
+	}
+
+	return toObject, nil
+}
+
+func generateContentParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromContents := InternalGetValueByPath(fromObject, []string{"contents"})
+	if fromContents != nil {
+		fromContents, err = InternalTContents(fromContents)
+		if err != nil {
+			return nil, err
+		}
+
+		fromContents, err = InternalApplyConverterToSliceWithRoot(fromContents.([]any), contentToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"contents"}, fromContents)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		fromConfig, err = generateContentConfigToVertex(ac, fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"generationConfig"}, fromConfig)
+	}
+
+	return toObject, nil
+}
+
+func generateContentResponseFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
 	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
 	}
 
-	fromNextPageToken := getValueByPath(fromObject, []string{"nextPageToken"})
-	if fromNextPageToken != nil {
-		setValueByPath(toObject, []string{"nextPageToken"}, fromNextPageToken)
-	}
-
-	fromModels := getValueByPath(fromObject, []string{"_self"})
-	if fromModels != nil {
-		fromModels, err = tExtractModels(fromModels)
+	fromCandidates := InternalGetValueByPath(fromObject, []string{"candidates"})
+	if fromCandidates != nil {
+		fromCandidates, err = InternalApplyConverterToSliceWithRoot(fromCandidates.([]any), candidateFromMldev, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		fromModels, err = applyConverterToSlice(fromModels.([]any), modelFromVertex)
-		if err != nil {
-			return nil, err
-		}
+		InternalSetValueByPath(toObject, []string{"candidates"}, fromCandidates)
+	}
 
-		setValueByPath(toObject, []string{"models"}, fromModels)
+	fromModelVersion := InternalGetValueByPath(fromObject, []string{"modelVersion"})
+	if fromModelVersion != nil {
+		InternalSetValueByPath(toObject, []string{"modelVersion"}, fromModelVersion)
+	}
+
+	fromPromptFeedback := InternalGetValueByPath(fromObject, []string{"promptFeedback"})
+	if fromPromptFeedback != nil {
+		InternalSetValueByPath(toObject, []string{"promptFeedback"}, fromPromptFeedback)
+	}
+
+	fromResponseId := InternalGetValueByPath(fromObject, []string{"responseId"})
+	if fromResponseId != nil {
+		InternalSetValueByPath(toObject, []string{"responseId"}, fromResponseId)
+	}
+
+	fromUsageMetadata := InternalGetValueByPath(fromObject, []string{"usageMetadata"})
+	if fromUsageMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
+	}
+
+	fromModelStatus := InternalGetValueByPath(fromObject, []string{"modelStatus"})
+	if fromModelStatus != nil {
+		InternalSetValueByPath(toObject, []string{"modelStatus"}, fromModelStatus)
 	}
 
 	return toObject, nil
 }
 
-func deleteModelResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func generateContentResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	return toObject, nil
-}
-
-func countTokensResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
 	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
 	}
 
-	fromTotalTokens := getValueByPath(fromObject, []string{"totalTokens"})
-	if fromTotalTokens != nil {
-		setValueByPath(toObject, []string{"totalTokens"}, fromTotalTokens)
+	fromCandidates := InternalGetValueByPath(fromObject, []string{"candidates"})
+	if fromCandidates != nil {
+		InternalSetValueByPath(toObject, []string{"candidates"}, fromCandidates)
+	}
+
+	fromCreateTime := InternalGetValueByPath(fromObject, []string{"createTime"})
+	if fromCreateTime != nil {
+		InternalSetValueByPath(toObject, []string{"createTime"}, fromCreateTime)
+	}
+
+	fromModelVersion := InternalGetValueByPath(fromObject, []string{"modelVersion"})
+	if fromModelVersion != nil {
+		InternalSetValueByPath(toObject, []string{"modelVersion"}, fromModelVersion)
+	}
+
+	fromPromptFeedback := InternalGetValueByPath(fromObject, []string{"promptFeedback"})
+	if fromPromptFeedback != nil {
+		InternalSetValueByPath(toObject, []string{"promptFeedback"}, fromPromptFeedback)
+	}
+
+	fromResponseId := InternalGetValueByPath(fromObject, []string{"responseId"})
+	if fromResponseId != nil {
+		InternalSetValueByPath(toObject, []string{"responseId"}, fromResponseId)
+	}
+
+	fromUsageMetadata := InternalGetValueByPath(fromObject, []string{"usageMetadata"})
+	if fromUsageMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"usageMetadata"}, fromUsageMetadata)
 	}
 
 	return toObject, nil
 }
 
-func computeTokensResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func generateImagesConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromSdkHttpResponse := getValueByPath(fromObject, []string{"sdkHttpResponse"})
+	fromOutputGcsUri := InternalGetValueByPath(fromObject, []string{"outputGcsUri"})
+	if fromOutputGcsUri != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
+	}
+
+	fromNegativePrompt := InternalGetValueByPath(fromObject, []string{"negativePrompt"})
+	if fromNegativePrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "negativePrompt"}, fromNegativePrompt)
+	}
+
+	fromNumberOfImages := InternalGetValueByPath(fromObject, []string{"numberOfImages"})
+	if fromNumberOfImages != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
+	}
+
+	fromAspectRatio := InternalGetValueByPath(fromObject, []string{"aspectRatio"})
+	if fromAspectRatio != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "aspectRatio"}, fromAspectRatio)
+	}
+
+	fromGuidanceScale := InternalGetValueByPath(fromObject, []string{"guidanceScale"})
+	if fromGuidanceScale != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "guidanceScale"}, fromGuidanceScale)
+	}
+
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
+	if fromSeed != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "seed"}, fromSeed)
+	}
+
+	fromSafetyFilterLevel := InternalGetValueByPath(fromObject, []string{"safetyFilterLevel"})
+	if fromSafetyFilterLevel != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "safetySetting"}, fromSafetyFilterLevel)
+	}
+
+	fromPersonGeneration := InternalGetValueByPath(fromObject, []string{"personGeneration"})
+	if fromPersonGeneration != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
+	}
+
+	fromIncludeSafetyAttributes := InternalGetValueByPath(fromObject, []string{"includeSafetyAttributes"})
+	if fromIncludeSafetyAttributes != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "includeSafetyAttributes"}, fromIncludeSafetyAttributes)
+	}
+
+	fromIncludeRaiReason := InternalGetValueByPath(fromObject, []string{"includeRaiReason"})
+	if fromIncludeRaiReason != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "includeRaiReason"}, fromIncludeRaiReason)
+	}
+
+	fromLanguage := InternalGetValueByPath(fromObject, []string{"language"})
+	if fromLanguage != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "language"}, fromLanguage)
+	}
+
+	fromOutputMimeType := InternalGetValueByPath(fromObject, []string{"outputMimeType"})
+	if fromOutputMimeType != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
+	}
+
+	fromOutputCompressionQuality := InternalGetValueByPath(fromObject, []string{"outputCompressionQuality"})
+	if fromOutputCompressionQuality != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
+	}
+
+	fromAddWatermark := InternalGetValueByPath(fromObject, []string{"addWatermark"})
+	if fromAddWatermark != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "addWatermark"}, fromAddWatermark)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(parentObject, []string{"labels"}, fromLabels)
+	}
+
+	fromImageSize := InternalGetValueByPath(fromObject, []string{"imageSize"})
+	if fromImageSize != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "sampleImageSize"}, fromImageSize)
+	}
+
+	fromEnhancePrompt := InternalGetValueByPath(fromObject, []string{"enhancePrompt"})
+	if fromEnhancePrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "enhancePrompt"}, fromEnhancePrompt)
+	}
+
+	return toObject, nil
+}
+
+func generateImagesParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromPrompt := InternalGetValueByPath(fromObject, []string{"prompt"})
+	if fromPrompt != nil {
+		InternalSetValueByPath(toObject, []string{"instances[0]", "prompt"}, fromPrompt)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = generateImagesConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func generateImagesResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
 	if fromSdkHttpResponse != nil {
-		setValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
 	}
 
-	fromTokensInfo := getValueByPath(fromObject, []string{"tokensInfo"})
-	if fromTokensInfo != nil {
-		setValueByPath(toObject, []string{"tokensInfo"}, fromTokensInfo)
-	}
-
-	return toObject, nil
-}
-
-func videoFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromUri := getValueByPath(fromObject, []string{"gcsUri"})
-	if fromUri != nil {
-		setValueByPath(toObject, []string{"uri"}, fromUri)
-	}
-
-	fromVideoBytes := getValueByPath(fromObject, []string{"bytesBase64Encoded"})
-	if fromVideoBytes != nil {
-		fromVideoBytes, err = tBytes(fromVideoBytes)
+	fromGeneratedImages := InternalGetValueByPath(fromObject, []string{"predictions"})
+	if fromGeneratedImages != nil {
+		fromGeneratedImages, err = InternalApplyConverterToSliceWithRoot(fromGeneratedImages.([]any), generatedImageFromVertex, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"videoBytes"}, fromVideoBytes)
+		InternalSetValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
 	}
 
-	fromMimeType := getValueByPath(fromObject, []string{"mimeType"})
-	if fromMimeType != nil {
-		setValueByPath(toObject, []string{"mimeType"}, fromMimeType)
-	}
-
-	return toObject, nil
-}
-
-func generatedVideoFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
-	toObject = make(map[string]any)
-
-	fromVideo := getValueByPath(fromObject, []string{"_self"})
-	if fromVideo != nil {
-		fromVideo, err = videoFromVertex(fromVideo.(map[string]any), toObject)
+	fromPositivePromptSafetyAttributes := InternalGetValueByPath(fromObject, []string{"positivePromptSafetyAttributes"})
+	if fromPositivePromptSafetyAttributes != nil {
+		fromPositivePromptSafetyAttributes, err = safetyAttributesFromVertex(fromPositivePromptSafetyAttributes.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"video"}, fromVideo)
+		InternalSetValueByPath(toObject, []string{"positivePromptSafetyAttributes"}, fromPositivePromptSafetyAttributes)
 	}
 
 	return toObject, nil
 }
 
-func generateVideosResponseFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func generateVideosConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromGeneratedVideos := getValueByPath(fromObject, []string{"videos"})
-	if fromGeneratedVideos != nil {
-		fromGeneratedVideos, err = applyConverterToSlice(fromGeneratedVideos.([]any), generatedVideoFromVertex)
+	fromNumberOfVideos := InternalGetValueByPath(fromObject, []string{"numberOfVideos"})
+	if fromNumberOfVideos != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfVideos)
+	}
+
+	fromOutputGcsUri := InternalGetValueByPath(fromObject, []string{"outputGcsUri"})
+	if fromOutputGcsUri != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
+	}
+
+	fromFps := InternalGetValueByPath(fromObject, []string{"fps"})
+	if fromFps != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "fps"}, fromFps)
+	}
+
+	fromDurationSeconds := InternalGetValueByPath(fromObject, []string{"durationSeconds"})
+	if fromDurationSeconds != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "durationSeconds"}, fromDurationSeconds)
+	}
+
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
+	if fromSeed != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "seed"}, fromSeed)
+	}
+
+	fromAspectRatio := InternalGetValueByPath(fromObject, []string{"aspectRatio"})
+	if fromAspectRatio != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "aspectRatio"}, fromAspectRatio)
+	}
+
+	fromResolution := InternalGetValueByPath(fromObject, []string{"resolution"})
+	if fromResolution != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "resolution"}, fromResolution)
+	}
+
+	fromPersonGeneration := InternalGetValueByPath(fromObject, []string{"personGeneration"})
+	if fromPersonGeneration != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
+	}
+
+	fromPubsubTopic := InternalGetValueByPath(fromObject, []string{"pubsubTopic"})
+	if fromPubsubTopic != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "pubsubTopic"}, fromPubsubTopic)
+	}
+
+	fromNegativePrompt := InternalGetValueByPath(fromObject, []string{"negativePrompt"})
+	if fromNegativePrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "negativePrompt"}, fromNegativePrompt)
+	}
+
+	fromEnhancePrompt := InternalGetValueByPath(fromObject, []string{"enhancePrompt"})
+	if fromEnhancePrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "enhancePrompt"}, fromEnhancePrompt)
+	}
+
+	fromGenerateAudio := InternalGetValueByPath(fromObject, []string{"generateAudio"})
+	if fromGenerateAudio != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "generateAudio"}, fromGenerateAudio)
+	}
+
+	fromLastFrame := InternalGetValueByPath(fromObject, []string{"lastFrame"})
+	if fromLastFrame != nil {
+		fromLastFrame, err = imageToVertex(fromLastFrame.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"generatedVideos"}, fromGeneratedVideos)
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "lastFrame"}, fromLastFrame)
 	}
 
-	fromRaiMediaFilteredCount := getValueByPath(fromObject, []string{"raiMediaFilteredCount"})
-	if fromRaiMediaFilteredCount != nil {
-		setValueByPath(toObject, []string{"raiMediaFilteredCount"}, fromRaiMediaFilteredCount)
+	fromReferenceImages := InternalGetValueByPath(fromObject, []string{"referenceImages"})
+	if fromReferenceImages != nil {
+		fromReferenceImages, err = InternalApplyConverterToSliceWithRoot(fromReferenceImages.([]any), videoGenerationReferenceImageToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "referenceImages"}, fromReferenceImages)
 	}
 
-	fromRaiMediaFilteredReasons := getValueByPath(fromObject, []string{"raiMediaFilteredReasons"})
-	if fromRaiMediaFilteredReasons != nil {
-		setValueByPath(toObject, []string{"raiMediaFilteredReasons"}, fromRaiMediaFilteredReasons)
+	fromMask := InternalGetValueByPath(fromObject, []string{"mask"})
+	if fromMask != nil {
+		fromMask, err = videoGenerationMaskToVertex(fromMask.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "mask"}, fromMask)
+	}
+
+	fromCompressionQuality := InternalGetValueByPath(fromObject, []string{"compressionQuality"})
+	if fromCompressionQuality != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "compressionQuality"}, fromCompressionQuality)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(parentObject, []string{"labels"}, fromLabels)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"webhookConfig"}) != nil {
+		return nil, fmt.Errorf("webhookConfig parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	fromResizeMode := InternalGetValueByPath(fromObject, []string{"resizeMode"})
+	if fromResizeMode != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "resizeMode"}, fromResizeMode)
 	}
 
 	return toObject, nil
 }
 
-func generateVideosOperationFromVertex(fromObject map[string]any, parentObject map[string]any) (toObject map[string]any, err error) {
+func generateVideosOperationFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
 	toObject = make(map[string]any)
 
-	fromName := getValueByPath(fromObject, []string{"name"})
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
 	if fromName != nil {
-		setValueByPath(toObject, []string{"name"}, fromName)
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
 	}
 
-	fromMetadata := getValueByPath(fromObject, []string{"metadata"})
+	fromMetadata := InternalGetValueByPath(fromObject, []string{"metadata"})
 	if fromMetadata != nil {
-		setValueByPath(toObject, []string{"metadata"}, fromMetadata)
+		InternalSetValueByPath(toObject, []string{"metadata"}, fromMetadata)
 	}
 
-	fromDone := getValueByPath(fromObject, []string{"done"})
+	fromDone := InternalGetValueByPath(fromObject, []string{"done"})
 	if fromDone != nil {
-		setValueByPath(toObject, []string{"done"}, fromDone)
+		InternalSetValueByPath(toObject, []string{"done"}, fromDone)
 	}
 
-	fromError := getValueByPath(fromObject, []string{"error"})
+	fromError := InternalGetValueByPath(fromObject, []string{"error"})
 	if fromError != nil {
-		setValueByPath(toObject, []string{"error"}, fromError)
+		InternalSetValueByPath(toObject, []string{"error"}, fromError)
 	}
 
-	fromResponse := getValueByPath(fromObject, []string{"response"})
+	fromResponse := InternalGetValueByPath(fromObject, []string{"response"})
 	if fromResponse != nil {
-		fromResponse, err = generateVideosResponseFromVertex(fromResponse.(map[string]any), toObject)
+		fromResponse, err = generateVideosResponseFromVertex(fromResponse.(map[string]any), toObject, rootObject)
 		if err != nil {
 			return nil, err
 		}
 
-		setValueByPath(toObject, []string{"response"}, fromResponse)
+		InternalSetValueByPath(toObject, []string{"response"}, fromResponse)
+	}
+
+	return toObject, nil
+}
+
+func generateVideosParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromPrompt := InternalGetValueByPath(fromObject, []string{"prompt"})
+	if fromPrompt != nil {
+		InternalSetValueByPath(toObject, []string{"instances[0]", "prompt"}, fromPrompt)
+	}
+
+	fromImage := InternalGetValueByPath(fromObject, []string{"image"})
+	if fromImage != nil {
+		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"instances[0]", "image"}, fromImage)
+	}
+
+	fromVideo := InternalGetValueByPath(fromObject, []string{"video"})
+	if fromVideo != nil {
+		fromVideo, err = videoToVertex(fromVideo.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"instances[0]", "video"}, fromVideo)
+	}
+
+	fromSource := InternalGetValueByPath(fromObject, []string{"source"})
+	if fromSource != nil {
+		_, err = generateVideosSourceToVertex(fromSource.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = generateVideosConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func generateVideosResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromGeneratedVideos := InternalGetValueByPath(fromObject, []string{"videos"})
+	if fromGeneratedVideos != nil {
+		fromGeneratedVideos, err = InternalApplyConverterToSliceWithRoot(fromGeneratedVideos.([]any), generatedVideoFromVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"generatedVideos"}, fromGeneratedVideos)
+	}
+
+	fromRaiMediaFilteredCount := InternalGetValueByPath(fromObject, []string{"raiMediaFilteredCount"})
+	if fromRaiMediaFilteredCount != nil {
+		InternalSetValueByPath(toObject, []string{"raiMediaFilteredCount"}, fromRaiMediaFilteredCount)
+	}
+
+	fromRaiMediaFilteredReasons := InternalGetValueByPath(fromObject, []string{"raiMediaFilteredReasons"})
+	if fromRaiMediaFilteredReasons != nil {
+		InternalSetValueByPath(toObject, []string{"raiMediaFilteredReasons"}, fromRaiMediaFilteredReasons)
+	}
+
+	return toObject, nil
+}
+
+func generateVideosSourceToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromPrompt := InternalGetValueByPath(fromObject, []string{"prompt"})
+	if fromPrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "prompt"}, fromPrompt)
+	}
+
+	fromImage := InternalGetValueByPath(fromObject, []string{"image"})
+	if fromImage != nil {
+		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "image"}, fromImage)
+	}
+
+	fromVideo := InternalGetValueByPath(fromObject, []string{"video"})
+	if fromVideo != nil {
+		fromVideo, err = videoToVertex(fromVideo.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "video"}, fromVideo)
+	}
+
+	return toObject, nil
+}
+
+func generatedImageFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromImage := InternalGetValueByPath(fromObject, []string{"_self"})
+	if fromImage != nil {
+		fromImage, err = imageFromVertex(fromImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"image"}, fromImage)
+	}
+
+	fromRaiFilteredReason := InternalGetValueByPath(fromObject, []string{"raiFilteredReason"})
+	if fromRaiFilteredReason != nil {
+		InternalSetValueByPath(toObject, []string{"raiFilteredReason"}, fromRaiFilteredReason)
+	}
+
+	fromSafetyAttributes := InternalGetValueByPath(fromObject, []string{"_self"})
+	if fromSafetyAttributes != nil {
+		fromSafetyAttributes, err = safetyAttributesFromVertex(fromSafetyAttributes.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"safetyAttributes"}, fromSafetyAttributes)
+	}
+
+	fromEnhancedPrompt := InternalGetValueByPath(fromObject, []string{"prompt"})
+	if fromEnhancedPrompt != nil {
+		InternalSetValueByPath(toObject, []string{"enhancedPrompt"}, fromEnhancedPrompt)
+	}
+
+	return toObject, nil
+}
+
+func generatedImageMaskFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromMask := InternalGetValueByPath(fromObject, []string{"_self"})
+	if fromMask != nil {
+		fromMask, err = imageFromVertex(fromMask.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"mask"}, fromMask)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(toObject, []string{"labels"}, fromLabels)
+	}
+
+	return toObject, nil
+}
+
+func generatedVideoFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromVideo := InternalGetValueByPath(fromObject, []string{"_self"})
+	if fromVideo != nil {
+		fromVideo, err = videoFromVertex(fromVideo.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"video"}, fromVideo)
+	}
+
+	return toObject, nil
+}
+
+func generationConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModelSelectionConfig := InternalGetValueByPath(fromObject, []string{"modelSelectionConfig"})
+	if fromModelSelectionConfig != nil {
+		InternalSetValueByPath(toObject, []string{"modelConfig"}, fromModelSelectionConfig)
+	}
+
+	fromResponseJsonSchema := InternalGetValueByPath(fromObject, []string{"responseJsonSchema"})
+	if fromResponseJsonSchema != nil {
+		fromResponseJsonSchema, err = InternalTJsonSchema(fromResponseJsonSchema)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"responseJsonSchema"}, fromResponseJsonSchema)
+	}
+
+	fromAudioTimestamp := InternalGetValueByPath(fromObject, []string{"audioTimestamp"})
+	if fromAudioTimestamp != nil {
+		InternalSetValueByPath(toObject, []string{"audioTimestamp"}, fromAudioTimestamp)
+	}
+
+	fromCandidateCount := InternalGetValueByPath(fromObject, []string{"candidateCount"})
+	if fromCandidateCount != nil {
+		InternalSetValueByPath(toObject, []string{"candidateCount"}, fromCandidateCount)
+	}
+
+	fromEnableAffectiveDialog := InternalGetValueByPath(fromObject, []string{"enableAffectiveDialog"})
+	if fromEnableAffectiveDialog != nil {
+		InternalSetValueByPath(toObject, []string{"enableAffectiveDialog"}, fromEnableAffectiveDialog)
+	}
+
+	fromFrequencyPenalty := InternalGetValueByPath(fromObject, []string{"frequencyPenalty"})
+	if fromFrequencyPenalty != nil {
+		InternalSetValueByPath(toObject, []string{"frequencyPenalty"}, fromFrequencyPenalty)
+	}
+
+	fromLogprobs := InternalGetValueByPath(fromObject, []string{"logprobs"})
+	if fromLogprobs != nil {
+		InternalSetValueByPath(toObject, []string{"logprobs"}, fromLogprobs)
+	}
+
+	fromMaxOutputTokens := InternalGetValueByPath(fromObject, []string{"maxOutputTokens"})
+	if fromMaxOutputTokens != nil {
+		InternalSetValueByPath(toObject, []string{"maxOutputTokens"}, fromMaxOutputTokens)
+	}
+
+	fromMediaResolution := InternalGetValueByPath(fromObject, []string{"mediaResolution"})
+	if fromMediaResolution != nil {
+		InternalSetValueByPath(toObject, []string{"mediaResolution"}, fromMediaResolution)
+	}
+
+	fromPresencePenalty := InternalGetValueByPath(fromObject, []string{"presencePenalty"})
+	if fromPresencePenalty != nil {
+		InternalSetValueByPath(toObject, []string{"presencePenalty"}, fromPresencePenalty)
+	}
+
+	fromResponseLogprobs := InternalGetValueByPath(fromObject, []string{"responseLogprobs"})
+	if fromResponseLogprobs != nil {
+		InternalSetValueByPath(toObject, []string{"responseLogprobs"}, fromResponseLogprobs)
+	}
+
+	fromResponseMimeType := InternalGetValueByPath(fromObject, []string{"responseMimeType"})
+	if fromResponseMimeType != nil {
+		InternalSetValueByPath(toObject, []string{"responseMimeType"}, fromResponseMimeType)
+	}
+
+	fromResponseModalities := InternalGetValueByPath(fromObject, []string{"responseModalities"})
+	if fromResponseModalities != nil {
+		InternalSetValueByPath(toObject, []string{"responseModalities"}, fromResponseModalities)
+	}
+
+	fromResponseSchema := InternalGetValueByPath(fromObject, []string{"responseSchema"})
+	if fromResponseSchema != nil {
+		InternalSetValueByPath(toObject, []string{"responseSchema"}, fromResponseSchema)
+	}
+
+	fromRoutingConfig := InternalGetValueByPath(fromObject, []string{"routingConfig"})
+	if fromRoutingConfig != nil {
+		InternalSetValueByPath(toObject, []string{"routingConfig"}, fromRoutingConfig)
+	}
+
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
+	if fromSeed != nil {
+		InternalSetValueByPath(toObject, []string{"seed"}, fromSeed)
+	}
+
+	fromSpeechConfig := InternalGetValueByPath(fromObject, []string{"speechConfig"})
+	if fromSpeechConfig != nil {
+		fromSpeechConfig, err = speechConfigToVertex(fromSpeechConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"speechConfig"}, fromSpeechConfig)
+	}
+
+	fromStopSequences := InternalGetValueByPath(fromObject, []string{"stopSequences"})
+	if fromStopSequences != nil {
+		InternalSetValueByPath(toObject, []string{"stopSequences"}, fromStopSequences)
+	}
+
+	fromTemperature := InternalGetValueByPath(fromObject, []string{"temperature"})
+	if fromTemperature != nil {
+		InternalSetValueByPath(toObject, []string{"temperature"}, fromTemperature)
+	}
+
+	fromThinkingConfig := InternalGetValueByPath(fromObject, []string{"thinkingConfig"})
+	if fromThinkingConfig != nil {
+		InternalSetValueByPath(toObject, []string{"thinkingConfig"}, fromThinkingConfig)
+	}
+
+	fromTopK := InternalGetValueByPath(fromObject, []string{"topK"})
+	if fromTopK != nil {
+		InternalSetValueByPath(toObject, []string{"topK"}, fromTopK)
+	}
+
+	fromTopP := InternalGetValueByPath(fromObject, []string{"topP"})
+	if fromTopP != nil {
+		InternalSetValueByPath(toObject, []string{"topP"}, fromTopP)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"enableEnhancedCivicAnswers"}) != nil {
+		return nil, fmt.Errorf("enableEnhancedCivicAnswers parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	fromResponseFormat := InternalGetValueByPath(fromObject, []string{"responseFormat"})
+	if fromResponseFormat != nil {
+		InternalSetValueByPath(toObject, []string{"responseFormat"}, fromResponseFormat)
+	}
+
+	fromTranslationConfig := InternalGetValueByPath(fromObject, []string{"translationConfig"})
+	if fromTranslationConfig != nil {
+		InternalSetValueByPath(toObject, []string{"translationConfig"}, fromTranslationConfig)
+	}
+
+	fromAudioTranscriptionConfig := InternalGetValueByPath(fromObject, []string{"audioTranscriptionConfig"})
+	if fromAudioTranscriptionConfig != nil {
+		InternalSetValueByPath(toObject, []string{"audioTranscriptionConfig"}, fromAudioTranscriptionConfig)
+	}
+
+	return toObject, nil
+}
+
+func getModelParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromModel)
+	}
+
+	return toObject, nil
+}
+
+func getModelParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromModel)
+	}
+
+	return toObject, nil
+}
+
+func googleMapsToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromAuthConfig := InternalGetValueByPath(fromObject, []string{"authConfig"})
+	if fromAuthConfig != nil {
+		fromAuthConfig, err = authConfigToMldev(fromAuthConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"authConfig"}, fromAuthConfig)
+	}
+
+	fromEnableWidget := InternalGetValueByPath(fromObject, []string{"enableWidget"})
+	if fromEnableWidget != nil {
+		InternalSetValueByPath(toObject, []string{"enableWidget"}, fromEnableWidget)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"groundingTypes"}) != nil {
+		return nil, fmt.Errorf("groundingTypes parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	return toObject, nil
+}
+
+func googleSearchToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSearchTypes := InternalGetValueByPath(fromObject, []string{"searchTypes"})
+	if fromSearchTypes != nil {
+		InternalSetValueByPath(toObject, []string{"searchTypes"}, fromSearchTypes)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"blockingConfidence"}) != nil {
+		return nil, fmt.Errorf("blockingConfidence parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"excludeDomains"}) != nil {
+		return nil, fmt.Errorf("excludeDomains parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromTimeRangeFilter := InternalGetValueByPath(fromObject, []string{"timeRangeFilter"})
+	if fromTimeRangeFilter != nil {
+		InternalSetValueByPath(toObject, []string{"timeRangeFilter"}, fromTimeRangeFilter)
+	}
+
+	return toObject, nil
+}
+
+func imageConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromAspectRatio := InternalGetValueByPath(fromObject, []string{"aspectRatio"})
+	if fromAspectRatio != nil {
+		InternalSetValueByPath(toObject, []string{"aspectRatio"}, fromAspectRatio)
+	}
+
+	fromImageSize := InternalGetValueByPath(fromObject, []string{"imageSize"})
+	if fromImageSize != nil {
+		InternalSetValueByPath(toObject, []string{"imageSize"}, fromImageSize)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"personGeneration"}) != nil {
+		return nil, fmt.Errorf("personGeneration parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"prominentPeople"}) != nil {
+		return nil, fmt.Errorf("prominentPeople parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"outputMimeType"}) != nil {
+		return nil, fmt.Errorf("outputMimeType parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"outputCompressionQuality"}) != nil {
+		return nil, fmt.Errorf("outputCompressionQuality parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"imageOutputOptions"}) != nil {
+		return nil, fmt.Errorf("imageOutputOptions parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromBackground := InternalGetValueByPath(fromObject, []string{"background"})
+	if fromBackground != nil {
+		InternalSetValueByPath(toObject, []string{"background"}, fromBackground)
+	}
+
+	fromTask := InternalGetValueByPath(fromObject, []string{"task"})
+	if fromTask != nil {
+		InternalSetValueByPath(toObject, []string{"task"}, fromTask)
+	}
+
+	return toObject, nil
+}
+
+func imageConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromAspectRatio := InternalGetValueByPath(fromObject, []string{"aspectRatio"})
+	if fromAspectRatio != nil {
+		InternalSetValueByPath(toObject, []string{"aspectRatio"}, fromAspectRatio)
+	}
+
+	fromImageSize := InternalGetValueByPath(fromObject, []string{"imageSize"})
+	if fromImageSize != nil {
+		InternalSetValueByPath(toObject, []string{"imageSize"}, fromImageSize)
+	}
+
+	fromPersonGeneration := InternalGetValueByPath(fromObject, []string{"personGeneration"})
+	if fromPersonGeneration != nil {
+		InternalSetValueByPath(toObject, []string{"personGeneration"}, fromPersonGeneration)
+	}
+
+	fromProminentPeople := InternalGetValueByPath(fromObject, []string{"prominentPeople"})
+	if fromProminentPeople != nil {
+		InternalSetValueByPath(toObject, []string{"prominentPeople"}, fromProminentPeople)
+	}
+
+	fromOutputMimeType := InternalGetValueByPath(fromObject, []string{"outputMimeType"})
+	if fromOutputMimeType != nil {
+		InternalSetValueByPath(toObject, []string{"imageOutputOptions", "mimeType"}, fromOutputMimeType)
+	}
+
+	fromOutputCompressionQuality := InternalGetValueByPath(fromObject, []string{"outputCompressionQuality"})
+	if fromOutputCompressionQuality != nil {
+		InternalSetValueByPath(toObject, []string{"imageOutputOptions", "compressionQuality"}, fromOutputCompressionQuality)
+	}
+
+	fromImageOutputOptions := InternalGetValueByPath(fromObject, []string{"imageOutputOptions"})
+	if fromImageOutputOptions != nil {
+		InternalSetValueByPath(toObject, []string{"imageOutputOptions"}, fromImageOutputOptions)
+	}
+
+	fromBackground := InternalGetValueByPath(fromObject, []string{"background"})
+	if fromBackground != nil {
+		InternalSetValueByPath(toObject, []string{"background"}, fromBackground)
+	}
+
+	fromTask := InternalGetValueByPath(fromObject, []string{"task"})
+	if fromTask != nil {
+		InternalSetValueByPath(toObject, []string{"task"}, fromTask)
+	}
+
+	return toObject, nil
+}
+
+func imageFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromGcsUri := InternalGetValueByPath(fromObject, []string{"gcsUri"})
+	if fromGcsUri != nil {
+		InternalSetValueByPath(toObject, []string{"gcsUri"}, fromGcsUri)
+	}
+
+	fromImageBytes := InternalGetValueByPath(fromObject, []string{"bytesBase64Encoded"})
+	if fromImageBytes != nil {
+		fromImageBytes, err = InternalTBytes(fromImageBytes)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"imageBytes"}, fromImageBytes)
+	}
+
+	fromMimeType := InternalGetValueByPath(fromObject, []string{"mimeType"})
+	if fromMimeType != nil {
+		InternalSetValueByPath(toObject, []string{"mimeType"}, fromMimeType)
+	}
+
+	return toObject, nil
+}
+
+func imageToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromGcsUri := InternalGetValueByPath(fromObject, []string{"gcsUri"})
+	if fromGcsUri != nil {
+		InternalSetValueByPath(toObject, []string{"gcsUri"}, fromGcsUri)
+	}
+
+	fromImageBytes := InternalGetValueByPath(fromObject, []string{"imageBytes"})
+	if fromImageBytes != nil {
+		fromImageBytes, err = InternalTBytes(fromImageBytes)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"bytesBase64Encoded"}, fromImageBytes)
+	}
+
+	fromMimeType := InternalGetValueByPath(fromObject, []string{"mimeType"})
+	if fromMimeType != nil {
+		InternalSetValueByPath(toObject, []string{"mimeType"}, fromMimeType)
+	}
+
+	return toObject, nil
+}
+
+func listModelsConfigToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromPageSize := InternalGetValueByPath(fromObject, []string{"pageSize"})
+	if fromPageSize != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "pageSize"}, fromPageSize)
+	}
+
+	fromPageToken := InternalGetValueByPath(fromObject, []string{"pageToken"})
+	if fromPageToken != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "pageToken"}, fromPageToken)
+	}
+
+	fromFilter := InternalGetValueByPath(fromObject, []string{"filter"})
+	if fromFilter != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "filter"}, fromFilter)
+	}
+
+	fromQueryBase := InternalGetValueByPath(fromObject, []string{"queryBase"})
+	if fromQueryBase != nil {
+		fromQueryBase, err = InternalTModelsURL(ac, fromQueryBase)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"_url", "models_url"}, fromQueryBase)
+	}
+
+	return toObject, nil
+}
+
+func listModelsConfigToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromPageSize := InternalGetValueByPath(fromObject, []string{"pageSize"})
+	if fromPageSize != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "pageSize"}, fromPageSize)
+	}
+
+	fromPageToken := InternalGetValueByPath(fromObject, []string{"pageToken"})
+	if fromPageToken != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "pageToken"}, fromPageToken)
+	}
+
+	fromFilter := InternalGetValueByPath(fromObject, []string{"filter"})
+	if fromFilter != nil {
+		InternalSetValueByPath(parentObject, []string{"_query", "filter"}, fromFilter)
+	}
+
+	fromQueryBase := InternalGetValueByPath(fromObject, []string{"queryBase"})
+	if fromQueryBase != nil {
+		fromQueryBase, err = InternalTModelsURL(ac, fromQueryBase)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"_url", "models_url"}, fromQueryBase)
+	}
+
+	return toObject, nil
+}
+
+func listModelsParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = listModelsConfigToMldev(ac, fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func listModelsParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = listModelsConfigToVertex(ac, fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func listModelsResponseFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromNextPageToken := InternalGetValueByPath(fromObject, []string{"nextPageToken"})
+	if fromNextPageToken != nil {
+		InternalSetValueByPath(toObject, []string{"nextPageToken"}, fromNextPageToken)
+	}
+
+	fromModels := InternalGetValueByPath(fromObject, []string{"_self"})
+	if fromModels != nil {
+		fromModels, err = InternalTExtractModels(fromModels)
+		if err != nil {
+			return nil, err
+		}
+
+		fromModels, err = InternalApplyConverterToSliceWithRoot(fromModels.([]any), modelFromMldev, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"models"}, fromModels)
+	}
+
+	return toObject, nil
+}
+
+func listModelsResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromNextPageToken := InternalGetValueByPath(fromObject, []string{"nextPageToken"})
+	if fromNextPageToken != nil {
+		InternalSetValueByPath(toObject, []string{"nextPageToken"}, fromNextPageToken)
+	}
+
+	fromModels := InternalGetValueByPath(fromObject, []string{"_self"})
+	if fromModels != nil {
+		fromModels, err = InternalTExtractModels(fromModels)
+		if err != nil {
+			return nil, err
+		}
+
+		fromModels, err = InternalApplyConverterToSliceWithRoot(fromModels.([]any), modelFromVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"models"}, fromModels)
+	}
+
+	return toObject, nil
+}
+
+func maskReferenceConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromMaskMode := InternalGetValueByPath(fromObject, []string{"maskMode"})
+	if fromMaskMode != nil {
+		InternalSetValueByPath(toObject, []string{"maskMode"}, fromMaskMode)
+	}
+
+	fromSegmentationClasses := InternalGetValueByPath(fromObject, []string{"segmentationClasses"})
+	if fromSegmentationClasses != nil {
+		InternalSetValueByPath(toObject, []string{"maskClasses"}, fromSegmentationClasses)
+	}
+
+	fromMaskDilation := InternalGetValueByPath(fromObject, []string{"maskDilation"})
+	if fromMaskDilation != nil {
+		InternalSetValueByPath(toObject, []string{"dilation"}, fromMaskDilation)
+	}
+
+	return toObject, nil
+}
+
+func mcpServerToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+	if InternalGetValueByPath(fromObject, []string{"name"}) != nil {
+		return nil, fmt.Errorf("name parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"streamableHttpTransport"}) != nil {
+		return nil, fmt.Errorf("streamableHttpTransport parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	return toObject, nil
+}
+
+func modelFromMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
+	}
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(toObject, []string{"displayName"}, fromDisplayName)
+	}
+
+	fromDescription := InternalGetValueByPath(fromObject, []string{"description"})
+	if fromDescription != nil {
+		InternalSetValueByPath(toObject, []string{"description"}, fromDescription)
+	}
+
+	fromVersion := InternalGetValueByPath(fromObject, []string{"version"})
+	if fromVersion != nil {
+		InternalSetValueByPath(toObject, []string{"version"}, fromVersion)
+	}
+
+	fromTunedModelInfo := InternalGetValueByPath(fromObject, []string{"_self"})
+	if fromTunedModelInfo != nil {
+		InternalSetValueByPath(toObject, []string{"tunedModelInfo"}, fromTunedModelInfo)
+	}
+
+	fromInputTokenLimit := InternalGetValueByPath(fromObject, []string{"inputTokenLimit"})
+	if fromInputTokenLimit != nil {
+		InternalSetValueByPath(toObject, []string{"inputTokenLimit"}, fromInputTokenLimit)
+	}
+
+	fromOutputTokenLimit := InternalGetValueByPath(fromObject, []string{"outputTokenLimit"})
+	if fromOutputTokenLimit != nil {
+		InternalSetValueByPath(toObject, []string{"outputTokenLimit"}, fromOutputTokenLimit)
+	}
+
+	fromSupportedActions := InternalGetValueByPath(fromObject, []string{"supportedGenerationMethods"})
+	if fromSupportedActions != nil {
+		InternalSetValueByPath(toObject, []string{"supportedActions"}, fromSupportedActions)
+	}
+
+	fromTemperature := InternalGetValueByPath(fromObject, []string{"temperature"})
+	if fromTemperature != nil {
+		InternalSetValueByPath(toObject, []string{"temperature"}, fromTemperature)
+	}
+
+	fromMaxTemperature := InternalGetValueByPath(fromObject, []string{"maxTemperature"})
+	if fromMaxTemperature != nil {
+		InternalSetValueByPath(toObject, []string{"maxTemperature"}, fromMaxTemperature)
+	}
+
+	fromTopP := InternalGetValueByPath(fromObject, []string{"topP"})
+	if fromTopP != nil {
+		InternalSetValueByPath(toObject, []string{"topP"}, fromTopP)
+	}
+
+	fromTopK := InternalGetValueByPath(fromObject, []string{"topK"})
+	if fromTopK != nil {
+		InternalSetValueByPath(toObject, []string{"topK"}, fromTopK)
+	}
+
+	fromThinking := InternalGetValueByPath(fromObject, []string{"thinking"})
+	if fromThinking != nil {
+		InternalSetValueByPath(toObject, []string{"thinking"}, fromThinking)
+	}
+
+	return toObject, nil
+}
+
+func modelFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromName := InternalGetValueByPath(fromObject, []string{"name"})
+	if fromName != nil {
+		InternalSetValueByPath(toObject, []string{"name"}, fromName)
+	}
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(toObject, []string{"displayName"}, fromDisplayName)
+	}
+
+	fromDescription := InternalGetValueByPath(fromObject, []string{"description"})
+	if fromDescription != nil {
+		InternalSetValueByPath(toObject, []string{"description"}, fromDescription)
+	}
+
+	fromVersion := InternalGetValueByPath(fromObject, []string{"versionId"})
+	if fromVersion != nil {
+		InternalSetValueByPath(toObject, []string{"version"}, fromVersion)
+	}
+
+	fromEndpoints := InternalGetValueByPath(fromObject, []string{"deployedModels"})
+	if fromEndpoints != nil {
+		fromEndpoints, err = InternalApplyConverterToSliceWithRoot(fromEndpoints.([]any), endpointFromVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"endpoints"}, fromEndpoints)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(toObject, []string{"labels"}, fromLabels)
+	}
+
+	fromTunedModelInfo := InternalGetValueByPath(fromObject, []string{"_self"})
+	if fromTunedModelInfo != nil {
+		fromTunedModelInfo, err = tunedModelInfoFromVertex(fromTunedModelInfo.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"tunedModelInfo"}, fromTunedModelInfo)
+	}
+
+	fromDefaultCheckpointId := InternalGetValueByPath(fromObject, []string{"defaultCheckpointId"})
+	if fromDefaultCheckpointId != nil {
+		InternalSetValueByPath(toObject, []string{"defaultCheckpointId"}, fromDefaultCheckpointId)
+	}
+
+	fromCheckpoints := InternalGetValueByPath(fromObject, []string{"checkpoints"})
+	if fromCheckpoints != nil {
+		InternalSetValueByPath(toObject, []string{"checkpoints"}, fromCheckpoints)
+	}
+
+	return toObject, nil
+}
+
+func multiSpeakerVoiceConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSpeakerVoiceConfigs := InternalGetValueByPath(fromObject, []string{"speakerVoiceConfigs"})
+	if fromSpeakerVoiceConfigs != nil {
+		fromSpeakerVoiceConfigs, err = InternalApplyConverterToSliceWithRoot(fromSpeakerVoiceConfigs.([]any), speakerVoiceConfigToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"speakerVoiceConfigs"}, fromSpeakerVoiceConfigs)
+	}
+
+	return toObject, nil
+}
+
+func partToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromMediaResolution := InternalGetValueByPath(fromObject, []string{"mediaResolution"})
+	if fromMediaResolution != nil {
+		InternalSetValueByPath(toObject, []string{"mediaResolution"}, fromMediaResolution)
+	}
+
+	fromCodeExecutionResult := InternalGetValueByPath(fromObject, []string{"codeExecutionResult"})
+	if fromCodeExecutionResult != nil {
+		InternalSetValueByPath(toObject, []string{"codeExecutionResult"}, fromCodeExecutionResult)
+	}
+
+	fromExecutableCode := InternalGetValueByPath(fromObject, []string{"executableCode"})
+	if fromExecutableCode != nil {
+		InternalSetValueByPath(toObject, []string{"executableCode"}, fromExecutableCode)
+	}
+
+	fromFileData := InternalGetValueByPath(fromObject, []string{"fileData"})
+	if fromFileData != nil {
+		InternalSetValueByPath(toObject, []string{"fileData"}, fromFileData)
+	}
+
+	fromFunctionCall := InternalGetValueByPath(fromObject, []string{"functionCall"})
+	if fromFunctionCall != nil {
+		fromFunctionCall, err = functionCallToMldev(fromFunctionCall.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"functionCall"}, fromFunctionCall)
+	}
+
+	fromFunctionResponse := InternalGetValueByPath(fromObject, []string{"functionResponse"})
+	if fromFunctionResponse != nil {
+		InternalSetValueByPath(toObject, []string{"functionResponse"}, fromFunctionResponse)
+	}
+
+	fromInlineData := InternalGetValueByPath(fromObject, []string{"inlineData"})
+	if fromInlineData != nil {
+		InternalSetValueByPath(toObject, []string{"inlineData"}, fromInlineData)
+	}
+
+	fromText := InternalGetValueByPath(fromObject, []string{"text"})
+	if fromText != nil {
+		InternalSetValueByPath(toObject, []string{"text"}, fromText)
+	}
+
+	fromThought := InternalGetValueByPath(fromObject, []string{"thought"})
+	if fromThought != nil {
+		InternalSetValueByPath(toObject, []string{"thought"}, fromThought)
+	}
+
+	fromThoughtSignature := InternalGetValueByPath(fromObject, []string{"thoughtSignature"})
+	if fromThoughtSignature != nil {
+		InternalSetValueByPath(toObject, []string{"thoughtSignature"}, fromThoughtSignature)
+	}
+
+	fromVideoMetadata := InternalGetValueByPath(fromObject, []string{"videoMetadata"})
+	if fromVideoMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"videoMetadata"}, fromVideoMetadata)
+	}
+
+	fromToolCall := InternalGetValueByPath(fromObject, []string{"toolCall"})
+	if fromToolCall != nil {
+		InternalSetValueByPath(toObject, []string{"toolCall"}, fromToolCall)
+	}
+
+	fromToolResponse := InternalGetValueByPath(fromObject, []string{"toolResponse"})
+	if fromToolResponse != nil {
+		InternalSetValueByPath(toObject, []string{"toolResponse"}, fromToolResponse)
+	}
+
+	fromPartMetadata := InternalGetValueByPath(fromObject, []string{"partMetadata"})
+	if fromPartMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"partMetadata"}, fromPartMetadata)
+	}
+
+	fromAudioTranscription := InternalGetValueByPath(fromObject, []string{"audioTranscription"})
+	if fromAudioTranscription != nil {
+		InternalSetValueByPath(toObject, []string{"audioTranscription"}, fromAudioTranscription)
+	}
+
+	fromMediaProcessing := InternalGetValueByPath(fromObject, []string{"mediaProcessing"})
+	if fromMediaProcessing != nil {
+		InternalSetValueByPath(toObject, []string{"mediaProcessing"}, fromMediaProcessing)
+	}
+
+	fromSpeechMetadata := InternalGetValueByPath(fromObject, []string{"speechMetadata"})
+	if fromSpeechMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"speechMetadata"}, fromSpeechMetadata)
+	}
+
+	fromDocumentMetadata := InternalGetValueByPath(fromObject, []string{"documentMetadata"})
+	if fromDocumentMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"documentMetadata"}, fromDocumentMetadata)
+	}
+
+	fromSpreadsheetMetadata := InternalGetValueByPath(fromObject, []string{"spreadsheetMetadata"})
+	if fromSpreadsheetMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"spreadsheetMetadata"}, fromSpreadsheetMetadata)
+	}
+
+	fromAudioMetadata := InternalGetValueByPath(fromObject, []string{"audioMetadata"})
+	if fromAudioMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"audioMetadata"}, fromAudioMetadata)
+	}
+
+	fromImageMetadata := InternalGetValueByPath(fromObject, []string{"imageMetadata"})
+	if fromImageMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"imageMetadata"}, fromImageMetadata)
+	}
+
+	keepEmptyTextOnThoughtSignaturePart(toObject)
+
+	return toObject, nil
+}
+
+func partToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromMediaResolution := InternalGetValueByPath(fromObject, []string{"mediaResolution"})
+	if fromMediaResolution != nil {
+		InternalSetValueByPath(toObject, []string{"mediaResolution"}, fromMediaResolution)
+	}
+
+	fromCodeExecutionResult := InternalGetValueByPath(fromObject, []string{"codeExecutionResult"})
+	if fromCodeExecutionResult != nil {
+		InternalSetValueByPath(toObject, []string{"codeExecutionResult"}, fromCodeExecutionResult)
+	}
+
+	fromExecutableCode := InternalGetValueByPath(fromObject, []string{"executableCode"})
+	if fromExecutableCode != nil {
+		InternalSetValueByPath(toObject, []string{"executableCode"}, fromExecutableCode)
+	}
+
+	fromFileData := InternalGetValueByPath(fromObject, []string{"fileData"})
+	if fromFileData != nil {
+		InternalSetValueByPath(toObject, []string{"fileData"}, fromFileData)
+	}
+
+	fromFunctionCall := InternalGetValueByPath(fromObject, []string{"functionCall"})
+	if fromFunctionCall != nil {
+		InternalSetValueByPath(toObject, []string{"functionCall"}, fromFunctionCall)
+	}
+
+	fromFunctionResponse := InternalGetValueByPath(fromObject, []string{"functionResponse"})
+	if fromFunctionResponse != nil {
+		InternalSetValueByPath(toObject, []string{"functionResponse"}, fromFunctionResponse)
+	}
+
+	fromInlineData := InternalGetValueByPath(fromObject, []string{"inlineData"})
+	if fromInlineData != nil {
+		InternalSetValueByPath(toObject, []string{"inlineData"}, fromInlineData)
+	}
+
+	fromText := InternalGetValueByPath(fromObject, []string{"text"})
+	if fromText != nil {
+		InternalSetValueByPath(toObject, []string{"text"}, fromText)
+	}
+
+	fromThought := InternalGetValueByPath(fromObject, []string{"thought"})
+	if fromThought != nil {
+		InternalSetValueByPath(toObject, []string{"thought"}, fromThought)
+	}
+
+	fromThoughtSignature := InternalGetValueByPath(fromObject, []string{"thoughtSignature"})
+	if fromThoughtSignature != nil {
+		InternalSetValueByPath(toObject, []string{"thoughtSignature"}, fromThoughtSignature)
+	}
+
+	fromVideoMetadata := InternalGetValueByPath(fromObject, []string{"videoMetadata"})
+	if fromVideoMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"videoMetadata"}, fromVideoMetadata)
+	}
+
+	fromToolCall := InternalGetValueByPath(fromObject, []string{"toolCall"})
+	if fromToolCall != nil {
+		fromToolCall, err = toolCallToVertex(fromToolCall.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"toolCall"}, fromToolCall)
+	}
+
+	fromToolResponse := InternalGetValueByPath(fromObject, []string{"toolResponse"})
+	if fromToolResponse != nil {
+		fromToolResponse, err = toolResponseToVertex(fromToolResponse.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"toolResponse"}, fromToolResponse)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"partMetadata"}) != nil {
+		return nil, fmt.Errorf("partMetadata parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	fromAudioTranscription := InternalGetValueByPath(fromObject, []string{"audioTranscription"})
+	if fromAudioTranscription != nil {
+		InternalSetValueByPath(toObject, []string{"audioTranscription"}, fromAudioTranscription)
+	}
+
+	fromMediaProcessing := InternalGetValueByPath(fromObject, []string{"mediaProcessing"})
+	if fromMediaProcessing != nil {
+		InternalSetValueByPath(toObject, []string{"mediaProcessing"}, fromMediaProcessing)
+	}
+
+	fromSpeechMetadata := InternalGetValueByPath(fromObject, []string{"speechMetadata"})
+	if fromSpeechMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"speechMetadata"}, fromSpeechMetadata)
+	}
+
+	fromDocumentMetadata := InternalGetValueByPath(fromObject, []string{"documentMetadata"})
+	if fromDocumentMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"documentMetadata"}, fromDocumentMetadata)
+	}
+
+	fromSpreadsheetMetadata := InternalGetValueByPath(fromObject, []string{"spreadsheetMetadata"})
+	if fromSpreadsheetMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"spreadsheetMetadata"}, fromSpreadsheetMetadata)
+	}
+
+	fromAudioMetadata := InternalGetValueByPath(fromObject, []string{"audioMetadata"})
+	if fromAudioMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"audioMetadata"}, fromAudioMetadata)
+	}
+
+	fromImageMetadata := InternalGetValueByPath(fromObject, []string{"imageMetadata"})
+	if fromImageMetadata != nil {
+		InternalSetValueByPath(toObject, []string{"imageMetadata"}, fromImageMetadata)
+	}
+
+	keepEmptyTextOnThoughtSignaturePart(toObject)
+
+	return toObject, nil
+}
+
+func productImageToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromProductImage := InternalGetValueByPath(fromObject, []string{"productImage"})
+	if fromProductImage != nil {
+		fromProductImage, err = imageToVertex(fromProductImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"image"}, fromProductImage)
+	}
+
+	return toObject, nil
+}
+
+func recontextImageConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromNumberOfImages := InternalGetValueByPath(fromObject, []string{"numberOfImages"})
+	if fromNumberOfImages != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
+	}
+
+	fromBaseSteps := InternalGetValueByPath(fromObject, []string{"baseSteps"})
+	if fromBaseSteps != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "baseSteps"}, fromBaseSteps)
+	}
+
+	fromOutputGcsUri := InternalGetValueByPath(fromObject, []string{"outputGcsUri"})
+	if fromOutputGcsUri != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
+	}
+
+	fromSeed := InternalGetValueByPath(fromObject, []string{"seed"})
+	if fromSeed != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "seed"}, fromSeed)
+	}
+
+	fromSafetyFilterLevel := InternalGetValueByPath(fromObject, []string{"safetyFilterLevel"})
+	if fromSafetyFilterLevel != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "safetySetting"}, fromSafetyFilterLevel)
+	}
+
+	fromPersonGeneration := InternalGetValueByPath(fromObject, []string{"personGeneration"})
+	if fromPersonGeneration != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
+	}
+
+	fromAddWatermark := InternalGetValueByPath(fromObject, []string{"addWatermark"})
+	if fromAddWatermark != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "addWatermark"}, fromAddWatermark)
+	}
+
+	fromOutputMimeType := InternalGetValueByPath(fromObject, []string{"outputMimeType"})
+	if fromOutputMimeType != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
+	}
+
+	fromOutputCompressionQuality := InternalGetValueByPath(fromObject, []string{"outputCompressionQuality"})
+	if fromOutputCompressionQuality != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
+	}
+
+	fromEnhancePrompt := InternalGetValueByPath(fromObject, []string{"enhancePrompt"})
+	if fromEnhancePrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "enhancePrompt"}, fromEnhancePrompt)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(parentObject, []string{"labels"}, fromLabels)
+	}
+
+	return toObject, nil
+}
+
+func recontextImageParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromSource := InternalGetValueByPath(fromObject, []string{"source"})
+	if fromSource != nil {
+		_, err = recontextImageSourceToVertex(fromSource.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = recontextImageConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func recontextImageResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromGeneratedImages := InternalGetValueByPath(fromObject, []string{"predictions"})
+	if fromGeneratedImages != nil {
+		fromGeneratedImages, err = InternalApplyConverterToSliceWithRoot(fromGeneratedImages.([]any), generatedImageFromVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
+	}
+
+	return toObject, nil
+}
+
+func recontextImageSourceToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromPrompt := InternalGetValueByPath(fromObject, []string{"prompt"})
+	if fromPrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "prompt"}, fromPrompt)
+	}
+
+	fromPersonImage := InternalGetValueByPath(fromObject, []string{"personImage"})
+	if fromPersonImage != nil {
+		fromPersonImage, err = imageToVertex(fromPersonImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "personImage", "image"}, fromPersonImage)
+	}
+
+	fromProductImages := InternalGetValueByPath(fromObject, []string{"productImages"})
+	if fromProductImages != nil {
+		fromProductImages, err = InternalApplyConverterToSliceWithRoot(fromProductImages.([]any), productImageToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "productImages"}, fromProductImages)
+	}
+
+	return toObject, nil
+}
+
+func referenceImageAPIToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromReferenceImage := InternalGetValueByPath(fromObject, []string{"referenceImage"})
+	if fromReferenceImage != nil {
+		fromReferenceImage, err = imageToVertex(fromReferenceImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"referenceImage"}, fromReferenceImage)
+	}
+
+	fromReferenceId := InternalGetValueByPath(fromObject, []string{"referenceId"})
+	if fromReferenceId != nil {
+		InternalSetValueByPath(toObject, []string{"referenceId"}, fromReferenceId)
+	}
+
+	fromReferenceType := InternalGetValueByPath(fromObject, []string{"referenceType"})
+	if fromReferenceType != nil {
+		InternalSetValueByPath(toObject, []string{"referenceType"}, fromReferenceType)
+	}
+
+	fromMaskImageConfig := InternalGetValueByPath(fromObject, []string{"maskImageConfig"})
+	if fromMaskImageConfig != nil {
+		fromMaskImageConfig, err = maskReferenceConfigToVertex(fromMaskImageConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"maskImageConfig"}, fromMaskImageConfig)
+	}
+
+	fromControlImageConfig := InternalGetValueByPath(fromObject, []string{"controlImageConfig"})
+	if fromControlImageConfig != nil {
+		fromControlImageConfig, err = controlReferenceConfigToVertex(fromControlImageConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"controlImageConfig"}, fromControlImageConfig)
+	}
+
+	fromStyleImageConfig := InternalGetValueByPath(fromObject, []string{"styleImageConfig"})
+	if fromStyleImageConfig != nil {
+		InternalSetValueByPath(toObject, []string{"styleImageConfig"}, fromStyleImageConfig)
+	}
+
+	fromSubjectImageConfig := InternalGetValueByPath(fromObject, []string{"subjectImageConfig"})
+	if fromSubjectImageConfig != nil {
+		InternalSetValueByPath(toObject, []string{"subjectImageConfig"}, fromSubjectImageConfig)
+	}
+
+	return toObject, nil
+}
+
+func replicatedVoiceConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromMimeType := InternalGetValueByPath(fromObject, []string{"mimeType"})
+	if fromMimeType != nil {
+		InternalSetValueByPath(toObject, []string{"mimeType"}, fromMimeType)
+	}
+
+	fromVoiceSampleAudio := InternalGetValueByPath(fromObject, []string{"voiceSampleAudio"})
+	if fromVoiceSampleAudio != nil {
+		InternalSetValueByPath(toObject, []string{"voiceSampleAudio"}, fromVoiceSampleAudio)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"consentAudio"}) != nil {
+		return nil, fmt.Errorf("consentAudio parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"voiceConsentSignature"}) != nil {
+		return nil, fmt.Errorf("voiceConsentSignature parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	return toObject, nil
+}
+
+func safetyAttributesFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromCategories := InternalGetValueByPath(fromObject, []string{"safetyAttributes", "categories"})
+	if fromCategories != nil {
+		InternalSetValueByPath(toObject, []string{"categories"}, fromCategories)
+	}
+
+	fromScores := InternalGetValueByPath(fromObject, []string{"safetyAttributes", "scores"})
+	if fromScores != nil {
+		InternalSetValueByPath(toObject, []string{"scores"}, fromScores)
+	}
+
+	fromContentType := InternalGetValueByPath(fromObject, []string{"contentType"})
+	if fromContentType != nil {
+		InternalSetValueByPath(toObject, []string{"contentType"}, fromContentType)
+	}
+
+	return toObject, nil
+}
+
+func safetySettingToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromCategory := InternalGetValueByPath(fromObject, []string{"category"})
+	if fromCategory != nil {
+		InternalSetValueByPath(toObject, []string{"category"}, fromCategory)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"method"}) != nil {
+		return nil, fmt.Errorf("method parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromThreshold := InternalGetValueByPath(fromObject, []string{"threshold"})
+	if fromThreshold != nil {
+		InternalSetValueByPath(toObject, []string{"threshold"}, fromThreshold)
+	}
+
+	return toObject, nil
+}
+
+func scribbleImageToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromImage := InternalGetValueByPath(fromObject, []string{"image"})
+	if fromImage != nil {
+		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"image"}, fromImage)
+	}
+
+	return toObject, nil
+}
+
+func segmentImageConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromMode := InternalGetValueByPath(fromObject, []string{"mode"})
+	if fromMode != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "mode"}, fromMode)
+	}
+
+	fromMaxPredictions := InternalGetValueByPath(fromObject, []string{"maxPredictions"})
+	if fromMaxPredictions != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "maxPredictions"}, fromMaxPredictions)
+	}
+
+	fromConfidenceThreshold := InternalGetValueByPath(fromObject, []string{"confidenceThreshold"})
+	if fromConfidenceThreshold != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "confidenceThreshold"}, fromConfidenceThreshold)
+	}
+
+	fromMaskDilation := InternalGetValueByPath(fromObject, []string{"maskDilation"})
+	if fromMaskDilation != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "maskDilation"}, fromMaskDilation)
+	}
+
+	fromBinaryColorThreshold := InternalGetValueByPath(fromObject, []string{"binaryColorThreshold"})
+	if fromBinaryColorThreshold != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "binaryColorThreshold"}, fromBinaryColorThreshold)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(parentObject, []string{"labels"}, fromLabels)
+	}
+
+	return toObject, nil
+}
+
+func segmentImageParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromSource := InternalGetValueByPath(fromObject, []string{"source"})
+	if fromSource != nil {
+		_, err = segmentImageSourceToVertex(fromSource.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = segmentImageConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func segmentImageResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromGeneratedMasks := InternalGetValueByPath(fromObject, []string{"predictions"})
+	if fromGeneratedMasks != nil {
+		fromGeneratedMasks, err = InternalApplyConverterToSliceWithRoot(fromGeneratedMasks.([]any), generatedImageMaskFromVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"generatedMasks"}, fromGeneratedMasks)
+	}
+
+	return toObject, nil
+}
+
+func segmentImageSourceToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromPrompt := InternalGetValueByPath(fromObject, []string{"prompt"})
+	if fromPrompt != nil {
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "prompt"}, fromPrompt)
+	}
+
+	fromImage := InternalGetValueByPath(fromObject, []string{"image"})
+	if fromImage != nil {
+		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "image"}, fromImage)
+	}
+
+	fromScribbleImage := InternalGetValueByPath(fromObject, []string{"scribbleImage"})
+	if fromScribbleImage != nil {
+		fromScribbleImage, err = scribbleImageToVertex(fromScribbleImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(parentObject, []string{"instances[0]", "scribble"}, fromScribbleImage)
+	}
+
+	return toObject, nil
+}
+
+func speakerVoiceConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSpeaker := InternalGetValueByPath(fromObject, []string{"speaker"})
+	if fromSpeaker != nil {
+		InternalSetValueByPath(toObject, []string{"speaker"}, fromSpeaker)
+	}
+
+	fromVoiceConfig := InternalGetValueByPath(fromObject, []string{"voiceConfig"})
+	if fromVoiceConfig != nil {
+		fromVoiceConfig, err = voiceConfigToVertex(fromVoiceConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"voiceConfig"}, fromVoiceConfig)
+	}
+
+	return toObject, nil
+}
+
+func speechConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromVoiceConfig := InternalGetValueByPath(fromObject, []string{"voiceConfig"})
+	if fromVoiceConfig != nil {
+		fromVoiceConfig, err = voiceConfigToVertex(fromVoiceConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"voiceConfig"}, fromVoiceConfig)
+	}
+
+	fromLanguageCode := InternalGetValueByPath(fromObject, []string{"languageCode"})
+	if fromLanguageCode != nil {
+		InternalSetValueByPath(toObject, []string{"languageCode"}, fromLanguageCode)
+	}
+
+	fromMultiSpeakerVoiceConfig := InternalGetValueByPath(fromObject, []string{"multiSpeakerVoiceConfig"})
+	if fromMultiSpeakerVoiceConfig != nil {
+		fromMultiSpeakerVoiceConfig, err = multiSpeakerVoiceConfigToVertex(fromMultiSpeakerVoiceConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"multiSpeakerVoiceConfig"}, fromMultiSpeakerVoiceConfig)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"textNormalization"}) != nil {
+		return nil, fmt.Errorf("textNormalization parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	return toObject, nil
+}
+
+func toolCallToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromId := InternalGetValueByPath(fromObject, []string{"id"})
+	if fromId != nil {
+		InternalSetValueByPath(toObject, []string{"id"}, fromId)
+	}
+
+	fromToolType := InternalGetValueByPath(fromObject, []string{"toolType"})
+	if fromToolType != nil {
+		InternalSetValueByPath(toObject, []string{"toolType"}, fromToolType)
+	}
+
+	fromArgs := InternalGetValueByPath(fromObject, []string{"args"})
+	if fromArgs != nil {
+		InternalSetValueByPath(toObject, []string{"args"}, fromArgs)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"toolName"}) != nil {
+		return nil, fmt.Errorf("toolName parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	return toObject, nil
+}
+
+func toolConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromRetrievalConfig := InternalGetValueByPath(fromObject, []string{"retrievalConfig"})
+	if fromRetrievalConfig != nil {
+		InternalSetValueByPath(toObject, []string{"retrievalConfig"}, fromRetrievalConfig)
+	}
+
+	fromFunctionCallingConfig := InternalGetValueByPath(fromObject, []string{"functionCallingConfig"})
+	if fromFunctionCallingConfig != nil {
+		fromFunctionCallingConfig, err = functionCallingConfigToMldev(fromFunctionCallingConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"functionCallingConfig"}, fromFunctionCallingConfig)
+	}
+
+	fromIncludeServerSideToolInvocations := InternalGetValueByPath(fromObject, []string{"includeServerSideToolInvocations"})
+	if fromIncludeServerSideToolInvocations != nil {
+		InternalSetValueByPath(toObject, []string{"includeServerSideToolInvocations"}, fromIncludeServerSideToolInvocations)
+	}
+
+	return toObject, nil
+}
+
+func toolResponseToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromId := InternalGetValueByPath(fromObject, []string{"id"})
+	if fromId != nil {
+		InternalSetValueByPath(toObject, []string{"id"}, fromId)
+	}
+
+	fromToolType := InternalGetValueByPath(fromObject, []string{"toolType"})
+	if fromToolType != nil {
+		InternalSetValueByPath(toObject, []string{"toolType"}, fromToolType)
+	}
+
+	fromResponse := InternalGetValueByPath(fromObject, []string{"response"})
+	if fromResponse != nil {
+		InternalSetValueByPath(toObject, []string{"response"}, fromResponse)
+	}
+
+	return toObject, nil
+}
+
+func toolToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+	if InternalGetValueByPath(fromObject, []string{"retrieval"}) != nil {
+		return nil, fmt.Errorf("retrieval parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromComputerUse := InternalGetValueByPath(fromObject, []string{"computerUse"})
+	if fromComputerUse != nil {
+		InternalSetValueByPath(toObject, []string{"computerUse"}, fromComputerUse)
+	}
+
+	fromFileSearch := InternalGetValueByPath(fromObject, []string{"fileSearch"})
+	if fromFileSearch != nil {
+		InternalSetValueByPath(toObject, []string{"fileSearch"}, fromFileSearch)
+	}
+
+	fromGoogleSearch := InternalGetValueByPath(fromObject, []string{"googleSearch"})
+	if fromGoogleSearch != nil {
+		fromGoogleSearch, err = googleSearchToMldev(fromGoogleSearch.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"googleSearch"}, fromGoogleSearch)
+	}
+
+	fromGoogleMaps := InternalGetValueByPath(fromObject, []string{"googleMaps"})
+	if fromGoogleMaps != nil {
+		fromGoogleMaps, err = googleMapsToMldev(fromGoogleMaps.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"googleMaps"}, fromGoogleMaps)
+	}
+
+	fromCodeExecution := InternalGetValueByPath(fromObject, []string{"codeExecution"})
+	if fromCodeExecution != nil {
+		InternalSetValueByPath(toObject, []string{"codeExecution"}, fromCodeExecution)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"enterpriseWebSearch"}) != nil {
+		return nil, fmt.Errorf("enterpriseWebSearch parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromFunctionDeclarations := InternalGetValueByPath(fromObject, []string{"functionDeclarations"})
+	if fromFunctionDeclarations != nil {
+		InternalSetValueByPath(toObject, []string{"functionDeclarations"}, fromFunctionDeclarations)
+	}
+
+	fromGoogleSearchRetrieval := InternalGetValueByPath(fromObject, []string{"googleSearchRetrieval"})
+	if fromGoogleSearchRetrieval != nil {
+		InternalSetValueByPath(toObject, []string{"googleSearchRetrieval"}, fromGoogleSearchRetrieval)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"parallelAiSearch"}) != nil {
+		return nil, fmt.Errorf("parallelAiSearch parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	fromUrlContext := InternalGetValueByPath(fromObject, []string{"urlContext"})
+	if fromUrlContext != nil {
+		InternalSetValueByPath(toObject, []string{"urlContext"}, fromUrlContext)
+	}
+
+	fromMcpServers := InternalGetValueByPath(fromObject, []string{"mcpServers"})
+	if fromMcpServers != nil {
+		InternalSetValueByPath(toObject, []string{"mcpServers"}, fromMcpServers)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"exaAiSearch"}) != nil {
+		return nil, fmt.Errorf("exaAiSearch parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.")
+	}
+
+	return toObject, nil
+}
+
+func toolToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromRetrieval := InternalGetValueByPath(fromObject, []string{"retrieval"})
+	if fromRetrieval != nil {
+		InternalSetValueByPath(toObject, []string{"retrieval"}, fromRetrieval)
+	}
+
+	fromComputerUse := InternalGetValueByPath(fromObject, []string{"computerUse"})
+	if fromComputerUse != nil {
+		InternalSetValueByPath(toObject, []string{"computerUse"}, fromComputerUse)
+	}
+
+	if InternalGetValueByPath(fromObject, []string{"fileSearch"}) != nil {
+		return nil, fmt.Errorf("fileSearch parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.")
+	}
+
+	fromGoogleSearch := InternalGetValueByPath(fromObject, []string{"googleSearch"})
+	if fromGoogleSearch != nil {
+		InternalSetValueByPath(toObject, []string{"googleSearch"}, fromGoogleSearch)
+	}
+
+	fromGoogleMaps := InternalGetValueByPath(fromObject, []string{"googleMaps"})
+	if fromGoogleMaps != nil {
+		InternalSetValueByPath(toObject, []string{"googleMaps"}, fromGoogleMaps)
+	}
+
+	fromCodeExecution := InternalGetValueByPath(fromObject, []string{"codeExecution"})
+	if fromCodeExecution != nil {
+		InternalSetValueByPath(toObject, []string{"codeExecution"}, fromCodeExecution)
+	}
+
+	fromEnterpriseWebSearch := InternalGetValueByPath(fromObject, []string{"enterpriseWebSearch"})
+	if fromEnterpriseWebSearch != nil {
+		InternalSetValueByPath(toObject, []string{"enterpriseWebSearch"}, fromEnterpriseWebSearch)
+	}
+
+	fromFunctionDeclarations := InternalGetValueByPath(fromObject, []string{"functionDeclarations"})
+	if fromFunctionDeclarations != nil {
+		InternalSetValueByPath(toObject, []string{"functionDeclarations"}, fromFunctionDeclarations)
+	}
+
+	fromGoogleSearchRetrieval := InternalGetValueByPath(fromObject, []string{"googleSearchRetrieval"})
+	if fromGoogleSearchRetrieval != nil {
+		InternalSetValueByPath(toObject, []string{"googleSearchRetrieval"}, fromGoogleSearchRetrieval)
+	}
+
+	fromParallelAiSearch := InternalGetValueByPath(fromObject, []string{"parallelAiSearch"})
+	if fromParallelAiSearch != nil {
+		InternalSetValueByPath(toObject, []string{"parallelAiSearch"}, fromParallelAiSearch)
+	}
+
+	fromUrlContext := InternalGetValueByPath(fromObject, []string{"urlContext"})
+	if fromUrlContext != nil {
+		InternalSetValueByPath(toObject, []string{"urlContext"}, fromUrlContext)
+	}
+
+	fromMcpServers := InternalGetValueByPath(fromObject, []string{"mcpServers"})
+	if fromMcpServers != nil {
+		fromMcpServers, err = InternalApplyConverterToSliceWithRoot(fromMcpServers.([]any), mcpServerToVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"mcpServers"}, fromMcpServers)
+	}
+
+	fromExaAiSearch := InternalGetValueByPath(fromObject, []string{"exaAiSearch"})
+	if fromExaAiSearch != nil {
+		InternalSetValueByPath(toObject, []string{"exaAiSearch"}, fromExaAiSearch)
+	}
+
+	return toObject, nil
+}
+
+func tunedModelInfoFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromBaseModel := InternalGetValueByPath(fromObject, []string{"labels", "google-vertex-llm-tuning-base-model-id"})
+	if fromBaseModel != nil {
+		InternalSetValueByPath(toObject, []string{"baseModel"}, fromBaseModel)
+	}
+
+	fromCreateTime := InternalGetValueByPath(fromObject, []string{"createTime"})
+	if fromCreateTime != nil {
+		InternalSetValueByPath(toObject, []string{"createTime"}, fromCreateTime)
+	}
+
+	fromUpdateTime := InternalGetValueByPath(fromObject, []string{"updateTime"})
+	if fromUpdateTime != nil {
+		InternalSetValueByPath(toObject, []string{"updateTime"}, fromUpdateTime)
+	}
+
+	return toObject, nil
+}
+
+func updateModelConfigToMldev(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(parentObject, []string{"displayName"}, fromDisplayName)
+	}
+
+	fromDescription := InternalGetValueByPath(fromObject, []string{"description"})
+	if fromDescription != nil {
+		InternalSetValueByPath(parentObject, []string{"description"}, fromDescription)
+	}
+
+	fromDefaultCheckpointId := InternalGetValueByPath(fromObject, []string{"defaultCheckpointId"})
+	if fromDefaultCheckpointId != nil {
+		InternalSetValueByPath(parentObject, []string{"defaultCheckpointId"}, fromDefaultCheckpointId)
+	}
+
+	return toObject, nil
+}
+
+func updateModelConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromDisplayName := InternalGetValueByPath(fromObject, []string{"displayName"})
+	if fromDisplayName != nil {
+		InternalSetValueByPath(parentObject, []string{"displayName"}, fromDisplayName)
+	}
+
+	fromDescription := InternalGetValueByPath(fromObject, []string{"description"})
+	if fromDescription != nil {
+		InternalSetValueByPath(parentObject, []string{"description"}, fromDescription)
+	}
+
+	fromDefaultCheckpointId := InternalGetValueByPath(fromObject, []string{"defaultCheckpointId"})
+	if fromDefaultCheckpointId != nil {
+		InternalSetValueByPath(parentObject, []string{"defaultCheckpointId"}, fromDefaultCheckpointId)
+	}
+
+	return toObject, nil
+}
+
+func updateModelParametersToMldev(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "name"}, fromModel)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = updateModelConfigToMldev(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func updateModelParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = updateModelConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func upscaleImageAPIConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromOutputGcsUri := InternalGetValueByPath(fromObject, []string{"outputGcsUri"})
+	if fromOutputGcsUri != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "storageUri"}, fromOutputGcsUri)
+	}
+
+	fromSafetyFilterLevel := InternalGetValueByPath(fromObject, []string{"safetyFilterLevel"})
+	if fromSafetyFilterLevel != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "safetySetting"}, fromSafetyFilterLevel)
+	}
+
+	fromPersonGeneration := InternalGetValueByPath(fromObject, []string{"personGeneration"})
+	if fromPersonGeneration != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "personGeneration"}, fromPersonGeneration)
+	}
+
+	fromIncludeRaiReason := InternalGetValueByPath(fromObject, []string{"includeRaiReason"})
+	if fromIncludeRaiReason != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "includeRaiReason"}, fromIncludeRaiReason)
+	}
+
+	fromOutputMimeType := InternalGetValueByPath(fromObject, []string{"outputMimeType"})
+	if fromOutputMimeType != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "outputOptions", "mimeType"}, fromOutputMimeType)
+	}
+
+	fromOutputCompressionQuality := InternalGetValueByPath(fromObject, []string{"outputCompressionQuality"})
+	if fromOutputCompressionQuality != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "outputOptions", "compressionQuality"}, fromOutputCompressionQuality)
+	}
+
+	fromEnhanceInputImage := InternalGetValueByPath(fromObject, []string{"enhanceInputImage"})
+	if fromEnhanceInputImage != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "upscaleConfig", "enhanceInputImage"}, fromEnhanceInputImage)
+	}
+
+	fromImagePreservationFactor := InternalGetValueByPath(fromObject, []string{"imagePreservationFactor"})
+	if fromImagePreservationFactor != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "upscaleConfig", "imagePreservationFactor"}, fromImagePreservationFactor)
+	}
+
+	fromLabels := InternalGetValueByPath(fromObject, []string{"labels"})
+	if fromLabels != nil {
+		InternalSetValueByPath(parentObject, []string{"labels"}, fromLabels)
+	}
+
+	fromNumberOfImages := InternalGetValueByPath(fromObject, []string{"numberOfImages"})
+	if fromNumberOfImages != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "sampleCount"}, fromNumberOfImages)
+	}
+
+	fromMode := InternalGetValueByPath(fromObject, []string{"mode"})
+	if fromMode != nil {
+		InternalSetValueByPath(parentObject, []string{"parameters", "mode"}, fromMode)
+	}
+
+	return toObject, nil
+}
+
+func upscaleImageAPIParametersToVertex(ac *InternalAPIClient, fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromModel := InternalGetValueByPath(fromObject, []string{"model"})
+	if fromModel != nil {
+		fromModel, err = InternalTModel(ac, fromModel)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_url", "model"}, fromModel)
+	}
+
+	fromImage := InternalGetValueByPath(fromObject, []string{"image"})
+	if fromImage != nil {
+		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"instances[0]", "image"}, fromImage)
+	}
+
+	fromUpscaleFactor := InternalGetValueByPath(fromObject, []string{"upscaleFactor"})
+	if fromUpscaleFactor != nil {
+		InternalSetValueByPath(toObject, []string{"parameters", "upscaleConfig", "upscaleFactor"}, fromUpscaleFactor)
+	}
+
+	fromConfig := InternalGetValueByPath(fromObject, []string{"config"})
+	if fromConfig != nil {
+		_, err = upscaleImageAPIConfigToVertex(fromConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return toObject, nil
+}
+
+func upscaleImageResponseFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromSdkHttpResponse := InternalGetValueByPath(fromObject, []string{"sdkHttpResponse"})
+	if fromSdkHttpResponse != nil {
+		InternalSetValueByPath(toObject, []string{"sdkHttpResponse"}, fromSdkHttpResponse)
+	}
+
+	fromGeneratedImages := InternalGetValueByPath(fromObject, []string{"predictions"})
+	if fromGeneratedImages != nil {
+		fromGeneratedImages, err = InternalApplyConverterToSliceWithRoot(fromGeneratedImages.([]any), generatedImageFromVertex, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"generatedImages"}, fromGeneratedImages)
+	}
+
+	return toObject, nil
+}
+
+func usageMetadataFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromPromptTokenCount := InternalGetValueByPath(fromObject, []string{"promptTokenCount"})
+	if fromPromptTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"promptTokenCount"}, fromPromptTokenCount)
+	}
+
+	fromCachedContentTokenCount := InternalGetValueByPath(fromObject, []string{"cachedContentTokenCount"})
+	if fromCachedContentTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"cachedContentTokenCount"}, fromCachedContentTokenCount)
+	}
+
+	fromResponseTokenCount := InternalGetValueByPath(fromObject, []string{"candidatesTokenCount"})
+	if fromResponseTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"responseTokenCount"}, fromResponseTokenCount)
+	}
+
+	fromToolUsePromptTokenCount := InternalGetValueByPath(fromObject, []string{"toolUsePromptTokenCount"})
+	if fromToolUsePromptTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"toolUsePromptTokenCount"}, fromToolUsePromptTokenCount)
+	}
+
+	fromThoughtsTokenCount := InternalGetValueByPath(fromObject, []string{"thoughtsTokenCount"})
+	if fromThoughtsTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"thoughtsTokenCount"}, fromThoughtsTokenCount)
+	}
+
+	fromTotalTokenCount := InternalGetValueByPath(fromObject, []string{"totalTokenCount"})
+	if fromTotalTokenCount != nil {
+		InternalSetValueByPath(toObject, []string{"totalTokenCount"}, fromTotalTokenCount)
+	}
+
+	fromPromptTokensDetails := InternalGetValueByPath(fromObject, []string{"promptTokensDetails"})
+	if fromPromptTokensDetails != nil {
+		InternalSetValueByPath(toObject, []string{"promptTokensDetails"}, fromPromptTokensDetails)
+	}
+
+	fromCacheTokensDetails := InternalGetValueByPath(fromObject, []string{"cacheTokensDetails"})
+	if fromCacheTokensDetails != nil {
+		InternalSetValueByPath(toObject, []string{"cacheTokensDetails"}, fromCacheTokensDetails)
+	}
+
+	fromResponseTokensDetails := InternalGetValueByPath(fromObject, []string{"candidatesTokensDetails"})
+	if fromResponseTokensDetails != nil {
+		InternalSetValueByPath(toObject, []string{"responseTokensDetails"}, fromResponseTokensDetails)
+	}
+
+	fromToolUsePromptTokensDetails := InternalGetValueByPath(fromObject, []string{"toolUsePromptTokensDetails"})
+	if fromToolUsePromptTokensDetails != nil {
+		InternalSetValueByPath(toObject, []string{"toolUsePromptTokensDetails"}, fromToolUsePromptTokensDetails)
+	}
+
+	fromTrafficType := InternalGetValueByPath(fromObject, []string{"trafficType"})
+	if fromTrafficType != nil {
+		InternalSetValueByPath(toObject, []string{"trafficType"}, fromTrafficType)
+	}
+
+	return toObject, nil
+}
+
+func videoFromVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromUri := InternalGetValueByPath(fromObject, []string{"gcsUri"})
+	if fromUri != nil {
+		InternalSetValueByPath(toObject, []string{"uri"}, fromUri)
+	}
+
+	fromVideoBytes := InternalGetValueByPath(fromObject, []string{"bytesBase64Encoded"})
+	if fromVideoBytes != nil {
+		fromVideoBytes, err = InternalTBytes(fromVideoBytes)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"videoBytes"}, fromVideoBytes)
+	}
+
+	fromMimeType := InternalGetValueByPath(fromObject, []string{"mimeType"})
+	if fromMimeType != nil {
+		InternalSetValueByPath(toObject, []string{"mimeType"}, fromMimeType)
+	}
+
+	return toObject, nil
+}
+
+func videoGenerationMaskToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromImage := InternalGetValueByPath(fromObject, []string{"image"})
+	if fromImage != nil {
+		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"_self"}, fromImage)
+	}
+
+	fromMaskMode := InternalGetValueByPath(fromObject, []string{"maskMode"})
+	if fromMaskMode != nil {
+		InternalSetValueByPath(toObject, []string{"maskMode"}, fromMaskMode)
+	}
+
+	return toObject, nil
+}
+
+func videoGenerationReferenceImageToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromImage := InternalGetValueByPath(fromObject, []string{"image"})
+	if fromImage != nil {
+		fromImage, err = imageToVertex(fromImage.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"image"}, fromImage)
+	}
+
+	fromReferenceType := InternalGetValueByPath(fromObject, []string{"referenceType"})
+	if fromReferenceType != nil {
+		InternalSetValueByPath(toObject, []string{"referenceType"}, fromReferenceType)
+	}
+
+	return toObject, nil
+}
+
+func videoToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromUri := InternalGetValueByPath(fromObject, []string{"uri"})
+	if fromUri != nil {
+		InternalSetValueByPath(toObject, []string{"gcsUri"}, fromUri)
+	}
+
+	fromVideoBytes := InternalGetValueByPath(fromObject, []string{"videoBytes"})
+	if fromVideoBytes != nil {
+		fromVideoBytes, err = InternalTBytes(fromVideoBytes)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"bytesBase64Encoded"}, fromVideoBytes)
+	}
+
+	fromMimeType := InternalGetValueByPath(fromObject, []string{"mimeType"})
+	if fromMimeType != nil {
+		InternalSetValueByPath(toObject, []string{"mimeType"}, fromMimeType)
+	}
+
+	return toObject, nil
+}
+
+func voiceConfigToVertex(fromObject map[string]any, parentObject map[string]any, rootObject map[string]any) (toObject map[string]any, err error) {
+	toObject = make(map[string]any)
+
+	fromReplicatedVoiceConfig := InternalGetValueByPath(fromObject, []string{"replicatedVoiceConfig"})
+	if fromReplicatedVoiceConfig != nil {
+		fromReplicatedVoiceConfig, err = replicatedVoiceConfigToVertex(fromReplicatedVoiceConfig.(map[string]any), toObject, rootObject)
+		if err != nil {
+			return nil, err
+		}
+
+		InternalSetValueByPath(toObject, []string{"replicatedVoiceConfig"}, fromReplicatedVoiceConfig)
+	}
+
+	fromPrebuiltVoiceConfig := InternalGetValueByPath(fromObject, []string{"prebuiltVoiceConfig"})
+	if fromPrebuiltVoiceConfig != nil {
+		InternalSetValueByPath(toObject, []string{"prebuiltVoiceConfig"}, fromPrebuiltVoiceConfig)
+	}
+
+	fromVoice := InternalGetValueByPath(fromObject, []string{"voice"})
+	if fromVoice != nil {
+		InternalSetValueByPath(toObject, []string{"voice"}, fromVoice)
 	}
 
 	return toObject, nil
@@ -5164,14 +4328,14 @@ func generateVideosOperationFromVertex(fromObject map[string]any, parentObject m
 // You don't need to initiate this struct. Create a client instance via NewClient, and
 // then access Models through client.Models field.
 type Models struct {
-	apiClient *apiClient
+	apiClient *InternalAPIClient
 }
 
 func (m Models) generateContent(ctx context.Context, model string, contents []*Content, config *GenerateContentConfig) (*GenerateContentResponse, error) {
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "contents": contents, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5184,9 +4348,9 @@ func (m Models) generateContent(ctx context.Context, model string, contents []*C
 	}
 	var response = new(GenerateContentResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = generateContentParametersToVertex
 		fromConverter = generateContentResponseFromVertex
 	} else {
@@ -5194,45 +4358,40 @@ func (m Models) generateContent(ctx context.Context, model string, contents []*C
 		fromConverter = generateContentResponseFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:generateContent", urlParams)
-	} else {
-		path, err = formatMap("{model}:generateContent", urlParams)
-	}
+	path, err = InternalFormatMap("{model}:generateContent", urlParams)
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5244,7 +4403,7 @@ func (m Models) generateContentStream(ctx context.Context, model string, content
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "contents": contents, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5256,9 +4415,9 @@ func (m Models) generateContentStream(ctx context.Context, model string, content
 		httpOptions.Headers = http.Header{}
 	}
 	var rs responseStream[GenerateContentResponse]
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = generateContentParametersToVertex
 		fromConverter = generateContentResponseFromVertex
 	} else {
@@ -5266,7 +4425,7 @@ func (m Models) generateContentStream(ctx context.Context, model string, content
 		fromConverter = generateContentResponseFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return yieldErrorAndEndIterator[GenerateContentResponse](err)
 	}
@@ -5276,11 +4435,7 @@ func (m Models) generateContentStream(ctx context.Context, model string, content
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:streamGenerateContent?alt=sse", urlParams)
-	} else {
-		path, err = formatMap("{model}:streamGenerateContent?alt=sse", urlParams)
-	}
+	path, err = InternalFormatMap("{model}:streamGenerateContent?alt=sse", urlParams)
 	if err != nil {
 		return yieldErrorAndEndIterator[GenerateContentResponse](fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err))
 	}
@@ -5291,12 +4446,12 @@ func (m Models) generateContentStream(ctx context.Context, model string, content
 		return yieldErrorAndEndIterator[GenerateContentResponse](err)
 	}
 	return iterateResponseStream(&rs, func(responseMap map[string]any) (*GenerateContentResponse, error) {
-		responseMap, err := fromConverter(responseMap, nil)
+		responseMap, err := fromConverter(responseMap, nil, parameterMap)
 		if err != nil {
 			return nil, err
 		}
 		var response = new(GenerateContentResponse)
-		err = mapToStruct(responseMap, response)
+		err = InternalMapToStruct(responseMap, response)
 		if err != nil {
 			return nil, err
 		}
@@ -5305,11 +4460,11 @@ func (m Models) generateContentStream(ctx context.Context, model string, content
 }
 
 // EmbedContent generates embeddings for the provided contents using the specified model.
-func (m Models) EmbedContent(ctx context.Context, model string, contents []*Content, config *EmbedContentConfig) (*EmbedContentResponse, error) {
+func (m Models) embedContent(ctx context.Context, model string, contents []*Content, content *Content, embeddingApiType *EmbeddingAPIType, batchContents []*Content, config *EmbedContentConfig) (*EmbedContentResponse, error) {
 	parameterMap := make(map[string]any)
 
-	kwargs := map[string]any{"model": model, "contents": contents, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	kwargs := map[string]any{"model": model, "contents": contents, "content": content, "embeddingApiType": embeddingApiType, "batchContents": batchContents, "config": config}
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5322,55 +4477,62 @@ func (m Models) EmbedContent(ctx context.Context, model string, contents []*Cont
 	}
 	var response = new(EmbedContentResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		toConverter = embedContentParametersToVertex
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		toConverter = embedContentParametersPrivateToVertex
 		fromConverter = embedContentResponseFromVertex
 	} else {
-		toConverter = embedContentParametersToMldev
+		toConverter = embedContentParametersPrivateToMldev
 		fromConverter = embedContentResponseFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:predict", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		apiType, _ := parameterMap["embeddingApiType"].(string)
+		switch apiType {
+		case "BATCH_EMBED_CONTENTS":
+			path, err = InternalFormatMap("{model}:batchEmbedContents", urlParams)
+		case "EMBED_CONTENT":
+			path, err = InternalFormatMap("{model}:embedContent", urlParams)
+		default:
+			path, err = InternalFormatMap("{model}:predict", urlParams)
+		}
 	} else {
-		path, err = formatMap("{model}:batchEmbedContents", urlParams)
+		path, err = InternalFormatMap("{model}:batchEmbedContents", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5378,11 +4540,12 @@ func (m Models) EmbedContent(ctx context.Context, model string, contents []*Cont
 	return response, nil
 }
 
+// generateImages private method for generating images.
 func (m Models) generateImages(ctx context.Context, model string, prompt string, config *GenerateImagesConfig) (*GenerateImagesResponse, error) {
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "prompt": prompt, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5395,55 +4558,55 @@ func (m Models) generateImages(ctx context.Context, model string, prompt string,
 	}
 	var response = new(GenerateImagesResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = generateImagesParametersToVertex
 		fromConverter = generateImagesResponseFromVertex
 	} else {
-		toConverter = generateImagesParametersToMldev
-		fromConverter = generateImagesResponseFromMldev
+
+		return nil, fmt.Errorf("method GenerateImages is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode. You can choose to use Gemini Enterprise Agent Platform by setting ClientConfig.Backend to BackendEnterprise.")
+
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:predict", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("{model}:predict", urlParams)
 	} else {
-		path, err = formatMap("{model}:predict", urlParams)
+		path, err = InternalFormatMap("None", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5451,11 +4614,12 @@ func (m Models) generateImages(ctx context.Context, model string, prompt string,
 	return response, nil
 }
 
+// editImage private method for editing an image.
 func (m Models) editImage(ctx context.Context, model string, prompt string, referenceImages []*referenceImageAPI, config *EditImageConfig) (*EditImageResponse, error) {
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "prompt": prompt, "referenceImages": referenceImages, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5468,56 +4632,55 @@ func (m Models) editImage(ctx context.Context, model string, prompt string, refe
 	}
 	var response = new(EditImageResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = editImageParametersToVertex
 		fromConverter = editImageResponseFromVertex
 	} else {
 
-		return nil, fmt.Errorf("method EditImage is only supported in the Vertex AI client. You can choose to use Vertex AI by setting ClientConfig.Backend to BackendVertexAI.")
+		return nil, fmt.Errorf("method EditImage is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode. You can choose to use Gemini Enterprise Agent Platform by setting ClientConfig.Backend to BackendEnterprise.")
 
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:predict", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("{model}:predict", urlParams)
 	} else {
-		path, err = formatMap("None", urlParams)
+		path, err = InternalFormatMap("None", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5525,11 +4688,12 @@ func (m Models) editImage(ctx context.Context, model string, prompt string, refe
 	return response, nil
 }
 
+// upscaleImage private method for upscaling an image.
 func (m Models) upscaleImage(ctx context.Context, model string, image *Image, upscaleFactor string, config *upscaleImageAPIConfig) (*UpscaleImageResponse, error) {
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "image": image, "upscaleFactor": upscaleFactor, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5542,56 +4706,55 @@ func (m Models) upscaleImage(ctx context.Context, model string, image *Image, up
 	}
 	var response = new(UpscaleImageResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = upscaleImageAPIParametersToVertex
 		fromConverter = upscaleImageResponseFromVertex
 	} else {
 
-		return nil, fmt.Errorf("method UpscaleImage is only supported in the Vertex AI client. You can choose to use Vertex AI by setting ClientConfig.Backend to BackendVertexAI.")
+		return nil, fmt.Errorf("method UpscaleImage is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode. You can choose to use Gemini Enterprise Agent Platform by setting ClientConfig.Backend to BackendEnterprise.")
 
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:predict", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("{model}:predict", urlParams)
 	} else {
-		path, err = formatMap("None", urlParams)
+		path, err = InternalFormatMap("None", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5600,15 +4763,13 @@ func (m Models) upscaleImage(ctx context.Context, model string, image *Image, up
 }
 
 // RecontextImage recontextualizes an image.
-// There are two types of recontextualization currently supported:
-// 1) Imagen Product Recontext - Generate images of products in new scenes
-// and contexts.
-// 2) Virtual Try-On: Generate images of persons modeling fashion products.
+// There is one type of recontextualization currently supported:
+// 1) Virtual Try-On: Generate images of persons modeling fashion products.
 func (m Models) RecontextImage(ctx context.Context, model string, source *RecontextImageSource, config *RecontextImageConfig) (*RecontextImageResponse, error) {
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "source": source, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5621,56 +4782,139 @@ func (m Models) RecontextImage(ctx context.Context, model string, source *Recont
 	}
 	var response = new(RecontextImageResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = recontextImageParametersToVertex
 		fromConverter = recontextImageResponseFromVertex
 	} else {
 
-		return nil, fmt.Errorf("method RecontextImage is only supported in the Vertex AI client. You can choose to use Vertex AI by setting ClientConfig.Backend to BackendVertexAI.")
+		return nil, fmt.Errorf("method RecontextImage is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode. You can choose to use Gemini Enterprise Agent Platform by setting ClientConfig.Backend to BackendEnterprise.")
 
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:predict", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("{model}:predict", urlParams)
 	} else {
-		path, err = formatMap("None", urlParams)
+		path, err = InternalFormatMap("None", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
+	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
+	if err != nil {
+		return nil, err
+	}
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
+	if err != nil {
+		return nil, err
+	}
+	err = InternalMapToStruct(responseMap, response)
+	if err != nil {
+		return nil, err
+	}
 
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
+	if field, ok := reflect.TypeOf(response).Elem().FieldByName("SDKHTTPResponse"); ok {
+		{
+			if reflect.ValueOf(response).Elem().FieldByName("SDKHTTPResponse").IsValid() {
+				{
+					reflect.ValueOf(response).Elem().FieldByName("SDKHTTPResponse").Set(reflect.Zero(field.Type))
+				}
+			}
+		}
+	}
+
+	return response, nil
+}
+
+// SegmentImage segments an image, creating a mask of a specified area.
+func (m Models) SegmentImage(ctx context.Context, model string, source *SegmentImageSource, config *SegmentImageConfig) (*SegmentImageResponse, error) {
+	parameterMap := make(map[string]any)
+
+	kwargs := map[string]any{"model": model, "source": source, "config": config}
+	InternalDeepMarshal(kwargs, &parameterMap)
+
+	var httpOptions *HTTPOptions
+	if config == nil || config.HTTPOptions == nil {
+		httpOptions = &HTTPOptions{}
+	} else {
+		httpOptions = config.HTTPOptions
+	}
+	if httpOptions.Headers == nil {
+		httpOptions.Headers = http.Header{}
+	}
+	var response = new(SegmentImageResponse)
+	var responseMap map[string]any
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		toConverter = segmentImageParametersToVertex
+		fromConverter = segmentImageResponseFromVertex
+	} else {
+
+		return nil, fmt.Errorf("method SegmentImage is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode. You can choose to use Gemini Enterprise Agent Platform by setting ClientConfig.Backend to BackendEnterprise.")
+
+	}
+
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
+	if err != nil {
+		return nil, err
+	}
+
+	var path string
+	var urlParams map[string]any
+	if _, ok := body["_url"]; ok {
+		urlParams = body["_url"].(map[string]any)
+		delete(body, "_url")
+	}
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("{model}:predict", urlParams)
+	} else {
+		path, err = InternalFormatMap("None", urlParams)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
+	}
+	if _, ok := body["_query"]; ok {
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
+		if err != nil {
+			return nil, err
+		}
+		path += "?" + query
+		delete(body, "_query")
 	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5693,7 +4937,7 @@ func (m Models) Get(ctx context.Context, model string, config *GetModelConfig) (
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5706,9 +4950,9 @@ func (m Models) Get(ctx context.Context, model string, config *GetModelConfig) (
 	}
 	var response = new(Model)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = getModelParametersToVertex
 		fromConverter = modelFromVertex
 	} else {
@@ -5716,45 +4960,40 @@ func (m Models) Get(ctx context.Context, model string, config *GetModelConfig) (
 		fromConverter = modelFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{name}", urlParams)
-	} else {
-		path, err = formatMap("{name}", urlParams)
-	}
+	path, err = InternalFormatMap("{name}", urlParams)
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodGet, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5776,7 +5015,7 @@ func (m Models) list(ctx context.Context, config *ListModelsConfig) (*ListModels
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5789,9 +5028,9 @@ func (m Models) list(ctx context.Context, config *ListModelsConfig) (*ListModels
 	}
 	var response = new(ListModelsResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = listModelsParametersToVertex
 		fromConverter = listModelsResponseFromVertex
 	} else {
@@ -5799,45 +5038,53 @@ func (m Models) list(ctx context.Context, config *ListModelsConfig) (*ListModels
 		fromConverter = listModelsResponseFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{models_url}", urlParams)
-	} else {
-		path, err = formatMap("{models_url}", urlParams)
-	}
+	path, err = InternalFormatMap("{models_url}", urlParams)
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
-		if err != nil {
-			return nil, err
+		if body["_query"].(map[string]any)["filter"] != nil {
+			filter := body["_query"].(map[string]any)["filter"].(string)
+			delete(body["_query"].(map[string]any), "filter")
+			query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
+			if err != nil {
+				return nil, err
+			}
+			if query != "" {
+				filter += "&"
+			}
+			path += "?filter=" + filter + query
+		} else {
+			query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
+			if err != nil {
+				return nil, err
+			}
+			path += "?" + query
 		}
-		path += "?" + query
 		delete(body, "_query")
-	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
 	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodGet, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5850,7 +5097,7 @@ func (m Models) Update(ctx context.Context, model string, config *UpdateModelCon
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5863,9 +5110,9 @@ func (m Models) Update(ctx context.Context, model string, config *UpdateModelCon
 	}
 	var response = new(Model)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = updateModelParametersToVertex
 		fromConverter = modelFromVertex
 	} else {
@@ -5873,45 +5120,44 @@ func (m Models) Update(ctx context.Context, model string, config *UpdateModelCon
 		fromConverter = modelFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("{model}", urlParams)
 	} else {
-		path, err = formatMap("{name}", urlParams)
+		path, err = InternalFormatMap("{name}", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPatch, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -5934,7 +5180,7 @@ func (m Models) Delete(ctx context.Context, model string, config *DeleteModelCon
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -5947,9 +5193,9 @@ func (m Models) Delete(ctx context.Context, model string, config *DeleteModelCon
 	}
 	var response = new(DeleteModelResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = deleteModelParametersToVertex
 		fromConverter = deleteModelResponseFromVertex
 	} else {
@@ -5957,57 +5203,42 @@ func (m Models) Delete(ctx context.Context, model string, config *DeleteModelCon
 		fromConverter = deleteModelResponseFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{name}", urlParams)
-	} else {
-		path, err = formatMap("{name}", urlParams)
-	}
+	path, err = InternalFormatMap("{name}", urlParams)
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodDelete, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
-	}
-
-	if field, ok := reflect.TypeOf(response).Elem().FieldByName("SDKHTTPResponse"); ok {
-		{
-			if reflect.ValueOf(response).Elem().FieldByName("SDKHTTPResponse").IsValid() {
-				{
-					reflect.ValueOf(response).Elem().FieldByName("SDKHTTPResponse").Set(reflect.Zero(field.Type))
-				}
-			}
-		}
 	}
 
 	return response, nil
@@ -6018,7 +5249,7 @@ func (m Models) CountTokens(ctx context.Context, model string, contents []*Conte
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "contents": contents, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -6031,9 +5262,9 @@ func (m Models) CountTokens(ctx context.Context, model string, contents []*Conte
 	}
 	var response = new(CountTokensResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = countTokensParametersToVertex
 		fromConverter = countTokensResponseFromVertex
 	} else {
@@ -6041,45 +5272,40 @@ func (m Models) CountTokens(ctx context.Context, model string, contents []*Conte
 		fromConverter = countTokensResponseFromMldev
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:countTokens", urlParams)
-	} else {
-		path, err = formatMap("{model}:countTokens", urlParams)
-	}
+	path, err = InternalFormatMap("{model}:countTokens", urlParams)
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -6092,7 +5318,7 @@ func (m Models) ComputeTokens(ctx context.Context, model string, contents []*Con
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "contents": contents, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -6105,56 +5331,55 @@ func (m Models) ComputeTokens(ctx context.Context, model string, contents []*Con
 	}
 	var response = new(ComputeTokensResponse)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = computeTokensParametersToVertex
 		fromConverter = computeTokensResponseFromVertex
 	} else {
 
-		return nil, fmt.Errorf("method ComputeTokens is only supported in the Vertex AI client. You can choose to use Vertex AI by setting ClientConfig.Backend to BackendVertexAI.")
+		return nil, fmt.Errorf("method ComputeTokens is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode. You can choose to use Gemini Enterprise Agent Platform by setting ClientConfig.Backend to BackendEnterprise.")
 
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:computeTokens", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("{model}:computeTokens", urlParams)
 	} else {
-		path, err = formatMap("None", urlParams)
+		path, err = InternalFormatMap("None", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -6162,12 +5387,12 @@ func (m Models) ComputeTokens(ctx context.Context, model string, contents []*Con
 	return response, nil
 }
 
-// GenerateVideos creates a long-running video generation operation.
-func (m Models) generateVideos(ctx context.Context, model string, prompt string, image *Image, video *Video, source *GenerateVideosSource, config *GenerateVideosConfig) (*GenerateVideosOperation, error) {
+// generateVideos private method for generating videos.
+func (m Models) generateVideos(ctx context.Context, model string, prompt *string, image *Image, video *Video, source *GenerateVideosSource, config *GenerateVideosConfig) (*GenerateVideosOperation, error) {
 	parameterMap := make(map[string]any)
 
 	kwargs := map[string]any{"model": model, "prompt": prompt, "image": image, "video": video, "source": source, "config": config}
-	deepMarshal(kwargs, &parameterMap)
+	InternalDeepMarshal(kwargs, &parameterMap)
 
 	var httpOptions *HTTPOptions
 	if config == nil || config.HTTPOptions == nil {
@@ -6180,55 +5405,55 @@ func (m Models) generateVideos(ctx context.Context, model string, prompt string,
 	}
 	var response = new(GenerateVideosOperation)
 	var responseMap map[string]any
-	var fromConverter func(map[string]any, map[string]any) (map[string]any, error)
-	var toConverter func(*apiClient, map[string]any, map[string]any) (map[string]any, error)
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
+	var fromConverter func(map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	var toConverter func(*InternalAPIClient, map[string]any, map[string]any, map[string]any) (map[string]any, error)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
 		toConverter = generateVideosParametersToVertex
 		fromConverter = generateVideosOperationFromVertex
 	} else {
-		toConverter = generateVideosParametersToMldev
-		fromConverter = generateVideosOperationFromMldev
+
+		return nil, fmt.Errorf("method GenerateVideos is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode. You can choose to use Gemini Enterprise Agent Platform by setting ClientConfig.Backend to BackendEnterprise.")
+
 	}
 
-	body, err := toConverter(m.apiClient, parameterMap, nil)
+	body, err := toConverter(m.apiClient, parameterMap, nil, parameterMap)
 	if err != nil {
 		return nil, err
 	}
+
 	var path string
 	var urlParams map[string]any
 	if _, ok := body["_url"]; ok {
 		urlParams = body["_url"].(map[string]any)
 		delete(body, "_url")
 	}
-	if m.apiClient.clientConfig.Backend == BackendVertexAI {
-		path, err = formatMap("{model}:predictLongRunning", urlParams)
+	if m.apiClient.ClientConfig().Backend == BackendVertexAI {
+		path, err = InternalFormatMap("{model}:predictLongRunning", urlParams)
 	} else {
-		path, err = formatMap("{model}:predictLongRunning", urlParams)
+		path, err = InternalFormatMap("None", urlParams)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("invalid url params: %#v.\n%w", urlParams, err)
 	}
 	if _, ok := body["_query"]; ok {
-		query, err := createURLQuery(body["_query"].(map[string]any))
+		query, err := InternalCreateURLQuery(body["_query"].(map[string]any))
 		if err != nil {
 			return nil, err
 		}
 		path += "?" + query
 		delete(body, "_query")
 	}
-
-	if _, ok := body["config"]; ok {
-		delete(body, "config")
-	}
 	responseMap, err = sendRequest(ctx, m.apiClient, path, http.MethodPost, body, httpOptions)
 	if err != nil {
 		return nil, err
 	}
-	responseMap, err = fromConverter(responseMap, nil)
+	if fromConverter != nil {
+		responseMap, err = fromConverter(responseMap, nil, parameterMap)
+	}
 	if err != nil {
 		return nil, err
 	}
-	err = mapToStruct(responseMap, response)
+	err = InternalMapToStruct(responseMap, response)
 	if err != nil {
 		return nil, err
 	}
@@ -6246,20 +5471,93 @@ func (m Models) generateVideos(ctx context.Context, model string, prompt string,
 	return response, nil
 }
 
+var deprecationWarningEditImage sync.Once
+var deprecationWarningGenerateImages sync.Once
+var breakingChangeWarningGenerateVideosNotSource sync.Once
+var deprecationWarningGenerateVideosFromSource sync.Once
+
 // GenerateContent generates content based on the provided model, contents, and configuration.
+//
+// A response that stops before the model finishes is continued automatically: the same request is
+// sent again with the response's continuation token until the model finishes. The responses are
+// returned merged into one, with their parts concatenated and their usage metadata summed. Each
+// request is billed, including any that succeeded before a later one failed. Set
+// [GenerateContentConfig.AutomaticContinuation] to false to turn this off.
 func (m Models) GenerateContent(ctx context.Context, model string, contents []*Content, config *GenerateContentConfig) (*GenerateContentResponse, error) {
 	if config != nil {
 		config.setDefaults()
 	}
-	return m.generateContent(ctx, model, contents, config)
+	enableContinuation := shouldEnableAutomaticContinuation(config)
+	response, err := m.generateContent(ctx, model, contents, config)
+	if err != nil {
+		return nil, err
+	}
+	if !enableContinuation {
+		return response, nil
+	}
+
+	hopResponses := []*GenerateContentResponse{response}
+	for {
+		nextToken := shouldContinueGeneration(response)
+		if len(nextToken) == 0 {
+			break
+		}
+
+		callConfig := prepareContinuationConfig(config, nextToken)
+		response, err = m.generateContent(ctx, model, contents, callConfig)
+		if err != nil {
+			return nil, err
+		}
+		hopResponses = append(hopResponses, response)
+	}
+
+	if len(hopResponses) > 1 {
+		return mergeContinuationResponses(hopResponses)
+	}
+
+	return response, nil
 }
 
 // GenerateContentStream generates a stream of content based on the provided model, contents, and configuration.
+//
+// A response that stops before the model finishes is continued automatically: the same request is
+// sent again with the response's continuation token until the model finishes, and the chunks of
+// every request are emitted in order. The usage metadata in a chunk is accumulated across
+// continuation requests. Each request is billed, including any that succeeded before a later one
+// failed. Set [GenerateContentConfig.AutomaticContinuation] to false to turn this off.
 func (m Models) GenerateContentStream(ctx context.Context, model string, contents []*Content, config *GenerateContentConfig) iter.Seq2[*GenerateContentResponse, error] {
 	if config != nil {
 		config.setDefaults()
 	}
-	return m.generateContentStream(ctx, model, contents, config)
+	enableContinuation := shouldEnableAutomaticContinuation(config)
+
+	return func(yield func(*GenerateContentResponse, error) bool) {
+		state := newStreamContinuation(config, enableContinuation)
+		for {
+			callConfig := state.startHop()
+			var hopErr error
+			for chunk, err := range m.generateContentStream(ctx, model, contents, callConfig) {
+				if err != nil {
+					hopErr = err
+					break
+				}
+				if !yield(state.observe(chunk), nil) {
+					return
+				}
+			}
+
+			resume, err := state.endHop(ctx, hopErr)
+			if resume {
+				continue
+			}
+			if err != nil {
+				yield(nil, err)
+			}
+			// Otherwise the API returned no error, so end the stream normally; the
+			// caller keeps every chunk already yielded.
+			return
+		}
+	}
 }
 
 // List retrieves a paginated list of models resources.
@@ -6320,6 +5618,9 @@ func (m Models) All(ctx context.Context) iter.Seq2[*Model, error] {
 
 // GenerateImages generates images based on the provided model, prompt, and configuration.
 func (m Models) GenerateImages(ctx context.Context, model string, prompt string, config *GenerateImagesConfig) (*GenerateImagesResponse, error) {
+	deprecationWarningGenerateImages.Do(func() {
+		log.Println("The GenerateImages method is deprecated and will be removed in the next major release (not before Jan. 1 2027). Please use the GenerateContent method with image models instead. See https://aistudio.google.com/docs/deprecations#imagen-models and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/image-generation#generate-images")
+	})
 	apiResponse, err := m.generateImages(ctx, model, prompt, config)
 	if err != nil {
 		return nil, err
@@ -6353,11 +5654,15 @@ func (m Models) UpscaleImage(ctx context.Context, model string, image *Image, up
 	apiConfig := &upscaleImageAPIConfig{Mode: "upscale", NumberOfImages: 1}
 
 	if config != nil {
+		apiConfig.OutputGCSURI = config.OutputGCSURI
 		apiConfig.OutputMIMEType = config.OutputMIMEType
 		apiConfig.OutputCompressionQuality = config.OutputCompressionQuality
+		apiConfig.SafetyFilterLevel = config.SafetyFilterLevel
+		apiConfig.PersonGeneration = config.PersonGeneration
 		apiConfig.IncludeRAIReason = config.IncludeRAIReason
 		apiConfig.EnhanceInputImage = config.EnhanceInputImage
 		apiConfig.ImagePreservationFactor = config.ImagePreservationFactor
+		apiConfig.Labels = config.Labels
 	}
 
 	return m.upscaleImage(ctx, model, image, upscaleFactor, apiConfig)
@@ -6365,6 +5670,9 @@ func (m Models) UpscaleImage(ctx context.Context, model string, image *Image, up
 
 // EditImage edits an image based on the provided model, prompt, reference images, and configuration.
 func (m Models) EditImage(ctx context.Context, model, prompt string, referenceImages []ReferenceImage, config *EditImageConfig) (*EditImageResponse, error) {
+	deprecationWarningEditImage.Do(func() {
+		log.Println("The EditImage method is deprecated and will be removed in the next major release (not before Jan. 1 2027). Please use the GenerateContent method with image models instead. See https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/gemini-edit-images#edit-an-image")
+	})
 	refImages := make([]*referenceImageAPI, len(referenceImages))
 	for i, img := range referenceImages {
 		refImages[i] = img.referenceImageAPI()
@@ -6376,14 +5684,51 @@ func (m Models) EditImage(ctx context.Context, model, prompt string, referenceIm
 // This method is kept for backward compatibility. Use GenerateVideosFromSource instead.
 func (m Models) GenerateVideos(ctx context.Context, model string, prompt string, image *Image, config *GenerateVideosConfig) (*GenerateVideosOperation, error) {
 	// Does not support Video or GenerateVideosSource.
-	return m.generateVideos(ctx, model, prompt, image, nil, nil, config)
+	breakingChangeWarningGenerateVideosNotSource.Do(func() {
+		log.Println("The GenerateVideos method with prompt/image is deprecated and will be replaced with source parameter in the next major release (not before 2026-07-31).")
+	})
+	return m.generateVideos(ctx, model, &prompt, image, nil, nil, config)
 }
 
 // GenerateVideos creates a long-running video generation operation.
 func (m Models) GenerateVideosFromSource(ctx context.Context, model string, source *GenerateVideosSource, config *GenerateVideosConfig) (*GenerateVideosOperation, error) {
+	deprecationWarningGenerateVideosFromSource.Do(func() {
+		log.Println("The GenerateVideosFromSource method will be renamed to GenerateVideos() in the next major release (not before 2026-07-31).")
+	})
 	if source == nil {
 		return nil, fmt.Errorf("source is required")
 	}
+	// Gemini API does not support video bytes.
+	if m.apiClient.clientConfig.Backend == BackendGeminiAPI {
+		if source.Video != nil && source.Video.URI != "" && source.Video.VideoBytes != nil {
+			source.Video = &Video{URI: source.Video.URI, MIMEType: source.Video.MIMEType}
+		}
+	}
 	// Rely on backend validation for combinations of prompt, image, and video.
-	return m.generateVideos(ctx, model, "", nil, nil, source, config)
+	return m.generateVideos(ctx, model, nil, nil, nil, source, config)
+}
+
+func (m Models) EmbedContent(ctx context.Context, model string, contents []*Content, config *EmbedContentConfig) (*EmbedContentResponse, error) {
+	// if not Vertex, call embedContent normally
+	if m.apiClient.clientConfig.Backend != BackendVertexAI {
+		return m.embedContent(ctx, model, contents, nil, nil, nil, config)
+	}
+	if tIsVertexEmbedContentModel(model) {
+		if len(contents) > 1 {
+			if tIsVertexMaasModel(model) {
+				return nil, fmt.Errorf("the embedContent API for this model only supports one content at a time")
+			}
+			eab := EmbeddingAPITypeBatchEmbedContents
+			return m.embedContent(ctx, model, nil, nil, &eab, contents, config)
+		}
+		var firstContent *Content
+		if len(contents) > 0 {
+			firstContent = contents[0]
+		}
+		eac := EmbeddingAPITypeEmbedContent
+		return m.embedContent(ctx, model, nil, firstContent, &eac, nil, config)
+	} else {
+		eap := EmbeddingAPITypePredict
+		return m.embedContent(ctx, model, contents, nil, &eap, nil, config)
+	}
 }
